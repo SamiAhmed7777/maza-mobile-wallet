@@ -57,7 +57,8 @@ class IndexerConfig:
     """All knobs in one object; password masked in repr/str."""
 
     def __init__(self, rpc_url, rpc_user, rpc_password, datadir, host,
-                 port, batch, rate):
+                 port, batch, rate, integrity_every=200,
+                 integrity_max_rows=2000):
         self.rpc_url = rpc_url
         self.rpc_user = rpc_user
         self.rpc_password = rpc_password
@@ -66,6 +67,16 @@ class IndexerConfig:
         self.port = port
         self.batch = batch
         self.rate = rate
+        # Write-time integrity sampling. The signed-sum self-check costs
+        # O(rows of that address); exchange addresses carry tens of
+        # thousands of rows, so checking every touched address on every
+        # block dominated ingest (measured 250 ms/block on the live 13 GB
+        # database versus 7 ms/block on a small one). Cheap addresses are
+        # still checked on every block; expensive ones are checked on
+        # heights divisible by integrity_every. A full pass is always
+        # available: `python3 -m maza_indexer --verify-integrity`.
+        self.integrity_every = integrity_every
+        self.integrity_max_rows = integrity_max_rows
 
     @classmethod
     def from_env(cls, env=None):
@@ -87,6 +98,8 @@ class IndexerConfig:
                               _DEFAULTS["MAZA_INDEXER_BATCH"])),
             rate=int(env.get("MAZA_INDEXER_RATE",
                              _DEFAULTS["MAZA_INDEXER_RATE"])),
+            integrity_every=int(env.get("MAZA_INDEXER_INTEGRITY_EVERY", 200)),
+            integrity_max_rows=int(env.get("MAZA_INDEXER_INTEGRITY_MAX_ROWS", 2000)),
         )
 
     @property

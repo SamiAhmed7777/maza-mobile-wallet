@@ -47,9 +47,60 @@ class StoreIntegrityError(StoreError):
     """The signed-sum invariant between addresses and addr_tx broke."""
 
 
+def _integrity_pass(conn, limit=None, min_rows=0):
+    """One snapshot-consistent signed-sum pass over `conn`.
+
+    The caller must hold an open read transaction: the address rows and their
+    history sums are read inside the same snapshot, so a concurrent block
+    commit can never produce a false failure.
+    """
+    sql = ("SELECT address, balance_sats, tx_count FROM addresses"
+           " WHERE tx_count >= ? ORDER BY tx_count DESC")
+    params = [int(min_rows)]
+    if limit:
+        sql += " LIMIT ?"
+        params.append(int(limit))
+    rows = conn.execute(sql, params).fetchall()
+    failures = []
+    for address, balance, count in rows:
+        sum_row = conn.execute(
+            "SELECT COALESCE(SUM(CASE direction WHEN 'in' THEN value_sats"
+            " ELSE -value_sats END),0), COUNT(*) FROM addr_tx"
+            " WHERE address=?", (address,)).fetchone()
+        if balance != sum_row[0] or count != sum_row[1]:
+            failures.append({"address": address, "balance_sats": balance,
+                             "sum_sats": sum_row[0], "tx_count": count,
+                             "rows": sum_row[1]})
+    return {"checked": len(rows), "failures": failures,
+            "limit": limit, "min_rows": int(min_rows)}
+
+
+def verify_integrity_readonly(db_path: str, limit=None, min_rows=0):
+    """Full verification against a READ-ONLY connection (operator CLI).
+
+    Opens `mode=ro`, takes one read transaction for the whole pass, and never
+    writes to the database or its WAL.
+    """
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    try:
+        conn.execute("BEGIN")
+        try:
+            return _integrity_pass(conn, limit=limit, min_rows=min_rows)
+        finally:
+            conn.execute("COMMIT")
+    finally:
+        conn.close()
+
+
 class Store:
-    def __init__(self, path: str):
+    def __init__(self, path: str, integrity_every: int = 200,
+                 integrity_max_rows: int = 2000):
         self.path = path
+        # Write-time integrity sampling (see config.IndexerConfig): cheap
+        # addresses are verified on every block, expensive ones on sampled
+        # heights. 0 disables sampling (verify everything, every block).
+        self.integrity_every = max(0, int(integrity_every))
+        self.integrity_max_rows = max(0, int(integrity_max_rows))
         # The API is a ThreadingHTTPServer: request threads share this
         # connection, so cross-thread use must be allowed and serialized
         # through _lock.
@@ -340,7 +391,14 @@ CREATE TABLE IF NOT EXISTS counters(
                 "UPDATE addresses SET balance_sats = balance_sats + ?,"
                 " tx_count = tx_count + ? WHERE address=?",
                 (added_net, added_rows, addr))
+        sample_due = (self.integrity_every == 0
+                      or height % self.integrity_every == 0)
         for addr in sorted(touched):
+            if not sample_due:
+                row = c.execute("SELECT tx_count FROM addresses"
+                                " WHERE address=?", (addr,)).fetchone()
+                if row is not None and row[0] > self.integrity_max_rows:
+                    continue
             self._assert_address_integrity(addr)
         # Counter maintenance (IDX-9c-i): same transaction as the data,
         # so a crash or rollback can never leave counters drifted from
@@ -355,6 +413,22 @@ CREATE TABLE IF NOT EXISTS counters(
         c.execute(
             "UPDATE counters SET value = value + ?"
             " WHERE name='addresses'", (n_new_addresses,))
+
+    def verify_integrity(self, limit: Optional[int] = None,
+                         min_rows: int = 0) -> dict:
+        """Full signed-sum verification pass (operator CLI / audit).
+
+        Reads through the store's read-only connection inside ONE read
+        transaction, so the pass sees a single snapshot even while the crawl
+        is committing blocks.  Returns
+        {"checked": n, "failures": [...], "limit": limit, "min_rows": ...}.
+        """
+        with self._ro_lock:
+            self._ro.execute("BEGIN")
+            try:
+                return _integrity_pass(self._ro, limit=limit, min_rows=min_rows)
+            finally:
+                self._ro.execute("COMMIT")
 
     def _assert_address_integrity(self, address: str) -> None:
         """Signed-sum invariant: balance == SUM(addr_tx signed by direction)."""

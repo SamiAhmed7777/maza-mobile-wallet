@@ -33,6 +33,8 @@ measured.**  `--status` shows how far the crawl has actually gotten.
 | MAZA_INDEXER_BIND         | 127.0.0.1:18711          | HTTP bind                        |
 | MAZA_INDEXER_BATCH        | 24                       | block-hash lookups per crawl batch |
 | MAZA_INDEXER_RATE         | 60                       | per-IP req/min token bucket      |
+| MAZA_INDEXER_INTEGRITY_EVERY | 200                  | verify *expensive* addresses on heights divisible by this (0 = every block) |
+| MAZA_INDEXER_INTEGRITY_MAX_ROWS | 2000               | addresses with more history rows than this are "expensive" |
 
 ## Scope notes (design, not defects)
 
@@ -96,3 +98,47 @@ net < 0 -> direction "out", value_sats = abs(net); net == 0 (self-transfer)
 -> direction "in", value_sats = 0, row kept for history completeness.
 `tx_count` = COUNT of the address's addr_tx rows; `balance_sats` = SUM of
 signed net, asserted against the history rows on every write.
+
+### Integrity checking and why it is sampled
+
+The signed-sum assertion costs O(rows of that address). Addresses that
+transactions touch repeatedly (exchanges, pools) carry tens of thousands of
+rows, so asserting every touched address on every block dominated ingest:
+measured 2026-12-02 on the live 13 GB database, ingest ran at ~250 ms/block
+(~3.6 blocks/s) with the assertion on every write, against ~7 ms/block for the
+same code on a small database. The block fetch was ~21 ms and the disk ~1 ms
+per random read, so the assertion was the cost.
+
+Current policy:
+
+* addresses with `tx_count <= MAZA_INDEXER_INTEGRITY_MAX_ROWS` are verified on
+  **every** block (normal wallets and most addresses);
+* expensive addresses are verified on heights divisible by
+  `MAZA_INDEXER_INTEGRITY_EVERY` (default 200). Their rows only change when a
+  block touches them, so drift on such an address is caught the next time that
+  address is touched at a sampled height — not necessarily within a fixed
+  number of blocks;
+* a failure rolls the whole window back exactly as before;
+* `MAZA_INDEXER_INTEGRITY_EVERY=0` restores verify-everything behaviour.
+
+Full verification on demand. It opens the database `mode=ro` and takes one read
+transaction for the whole pass, so it never writes and never sees a torn
+snapshot while the crawl is committing. Exit 1 on any drift, offending
+addresses as JSON on stdout:
+
+```sh
+# run it with the service environment, so it finds the datadir:
+set -a; . /etc/maza-indexer.env; set +a
+
+python3 -m maza_indexer --verify-integrity                     # every address
+python3 -m maza_indexer --verify-integrity --verify-limit 100  # 100 heaviest
+python3 -m maza_indexer --verify-integrity --verify-min-rows 1000
+```
+
+Cost is O(rows of each checked address), and the order is heaviest-first. On the
+live database the busiest addresses hold 100k-322k history rows each, so
+`--verify-limit` on the heaviest ones takes minutes per address — it is an audit
+tool for a quiet window, not a routine. For a quick health check, verify a
+bounded sample instead (any SQL selection works, e.g. addresses with 100-500
+rows): the comparison is `addresses.balance_sats`/`tx_count` against
+`SUM(addr_tx)`/`COUNT(*)` for the same address.

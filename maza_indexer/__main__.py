@@ -14,11 +14,20 @@ from .api import IndexerApp, serve
 from .config import IndexerConfig
 from .ingest import Ingestor, ReorgAbort
 from .rpc import JsonRpcClient
-from .store import Store
+from .store import Store, verify_integrity_readonly
+
+
+def _verify_integrity(cfg: IndexerConfig, limit, min_rows) -> int:
+    # Read-only on purpose: this must not touch the database, its WAL, or the
+    # schema while the service is running.
+    summary = verify_integrity_readonly(cfg.db_path, limit=limit, min_rows=min_rows)
+    print(json.dumps(summary))
+    return 0 if not summary["failures"] else 1
 
 
 def _status(cfg: IndexerConfig) -> int:
-    store = Store(cfg.db_path)
+    store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
+                  integrity_max_rows=cfg.integrity_max_rows)
     try:
         cursor = {"height": -1, "hash": ""}
         try:
@@ -41,7 +50,8 @@ def _status(cfg: IndexerConfig) -> int:
 
 
 def _reorg_delete(cfg: IndexerConfig, height: int) -> int:
-    store = Store(cfg.db_path)
+    store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
+                  integrity_max_rows=cfg.integrity_max_rows)
     try:
         summary = store.reorg_delete(height)
         print(f"reorg-delete >= {height}: {json.dumps(summary)}")
@@ -61,7 +71,8 @@ def _reorg_delete(cfg: IndexerConfig, height: int) -> int:
 def _run(cfg: IndexerConfig) -> int:
     import threading
 
-    store = Store(cfg.db_path)
+    store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
+                  integrity_max_rows=cfg.integrity_max_rows)
     rpc = JsonRpcClient(cfg.rpc_url, cfg.rpc_user, cfg.rpc_password)
     ingestor = Ingestor(store, rpc, cfg)
     app = IndexerApp(store, cfg)
@@ -90,10 +101,21 @@ def main(argv=None) -> int:
                              "reorg recovery)")
     parser.add_argument("--status", action="store_true",
                         help="print cursor + counts, no secrets")
+    parser.add_argument("--verify-integrity", action="store_true",
+                        help="verify every address balance against its history"
+                             " rows (full pass, expensive); exit 1 on drift")
+    parser.add_argument("--verify-limit", type=int, default=None,
+                        help="with --verify-integrity: check only the N most"
+                             " transaction-heavy addresses")
+    parser.add_argument("--verify-min-rows", type=int, default=0,
+                        help="with --verify-integrity: skip addresses with"
+                             " fewer than N history rows")
     args = parser.parse_args(argv)
     cfg = IndexerConfig.from_env()
     if args.status:
         return _status(cfg)
+    if args.verify_integrity:
+        return _verify_integrity(cfg, args.verify_limit, args.verify_min_rows)
     if args.reorg_delete is not None:
         return _reorg_delete(cfg, args.reorg_delete)
     return _run(cfg)
