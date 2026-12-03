@@ -94,13 +94,19 @@ def verify_integrity_readonly(db_path: str, limit=None, min_rows=0):
 
 class Store:
     def __init__(self, path: str, integrity_every: int = 200,
-                 integrity_max_rows: int = 2000):
+                 integrity_max_rows: int = 2000,
+                 integrity_checks_per_block: int = 8):
         self.path = path
         # Write-time integrity sampling (see config.IndexerConfig): cheap
         # addresses are verified on every block, expensive ones on sampled
         # heights. 0 disables sampling (verify everything, every block).
         self.integrity_every = max(0, int(integrity_every))
         self.integrity_max_rows = max(0, int(integrity_max_rows))
+        # Bound on per-block signed-sum asserts: blocks on this chain touch
+        # ~33 addresses on average (spikes to ~1,450) and each assert costs a
+        # few ms of index reads, so checking every one on every block cost far
+        # more than the writes. Sampled heights still check all of them.
+        self.integrity_checks_per_block = max(0, int(integrity_checks_per_block))
         # The API is a ThreadingHTTPServer: request threads share this
         # connection, so cross-thread use must be allowed and serialized
         # through _lock.
@@ -375,15 +381,24 @@ CREATE TABLE IF NOT EXISTS counters(
                 " VALUES(?,?,?,?,?,?)",
                 (addr, txid, row_height, row_idx, abs(net), direction))
         n_new_addresses = 0
+        # Per-address totals computed once. The previous code scanned the whole
+        # `nets` dict once per touched address (O(addresses x rows) per block),
+        # which dominated ingest CPU on blocks that touch many addresses.
+        per_addr = {}
+        for (addr, _txid), (net, _h, _i) in nets.items():
+            entry = per_addr.get(addr)
+            if entry is None:
+                per_addr[addr] = [net, 1]
+            else:
+                entry[0] += net
+                entry[1] += 1
         for addr in touched:
             cur = c.execute(
                 "INSERT INTO addresses(address, balance_sats, tx_count)"
                 " VALUES(?,0,0)"
                 " ON CONFLICT(address) DO NOTHING", (addr,))
             n_new_addresses += cur.rowcount
-            added_rows = sum(1 for (a, _t) in nets if a == addr)
-            added_net = sum(net for (a, _t), (net, _h, _i)
-                            in nets.items() if a == addr)
+            added_net, added_rows = per_addr.get(addr, (0, 0))
             # INCREMENTAL update -- the signed-sum assert below then has
             # teeth (it compares the running balance against the history
             # rows; a drifted balance trips it).
@@ -393,13 +408,28 @@ CREATE TABLE IF NOT EXISTS counters(
                 (added_net, added_rows, addr))
         sample_due = (self.integrity_every == 0
                       or height % self.integrity_every == 0)
-        for addr in sorted(touched):
-            if not sample_due:
+        # Rotation offset: on non-sample heights only a bounded slice of the
+        # touched addresses is re-summed, starting at a height-dependent
+        # offset so coverage spreads across the alphabet instead of always
+        # checking the same names. Blocks here touch ~33 addresses on average
+        # (spikes to ~1,450); checking all of them every block cost far more
+        # than the writes themselves.
+        order = sorted(touched)
+        if order:
+            start = height % len(order)
+            order = order[start:] + order[:start]
+        budget = None if sample_due else max(0, self.integrity_checks_per_block)
+        checked = 0
+        for addr in order:
+            if budget is not None:
+                if checked >= budget:
+                    break
                 row = c.execute("SELECT tx_count FROM addresses"
                                 " WHERE address=?", (addr,)).fetchone()
                 if row is not None and row[0] > self.integrity_max_rows:
                     continue
             self._assert_address_integrity(addr)
+            checked += 1
         # Counter maintenance (IDX-9c-i): same transaction as the data,
         # so a crash or rollback can never leave counters drifted from
         # the tables they describe.

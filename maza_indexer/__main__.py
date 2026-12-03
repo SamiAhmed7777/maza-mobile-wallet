@@ -27,7 +27,8 @@ def _verify_integrity(cfg: IndexerConfig, limit, min_rows) -> int:
 
 def _status(cfg: IndexerConfig) -> int:
     store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
-                  integrity_max_rows=cfg.integrity_max_rows)
+                  integrity_max_rows=cfg.integrity_max_rows,
+                  integrity_checks_per_block=cfg.integrity_checks_per_block)
     try:
         cursor = {"height": -1, "hash": ""}
         try:
@@ -51,7 +52,8 @@ def _status(cfg: IndexerConfig) -> int:
 
 def _reorg_delete(cfg: IndexerConfig, height: int) -> int:
     store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
-                  integrity_max_rows=cfg.integrity_max_rows)
+                  integrity_max_rows=cfg.integrity_max_rows,
+                  integrity_checks_per_block=cfg.integrity_checks_per_block)
     try:
         summary = store.reorg_delete(height)
         print(f"reorg-delete >= {height}: {json.dumps(summary)}")
@@ -72,7 +74,8 @@ def _run(cfg: IndexerConfig) -> int:
     import threading
 
     store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
-                  integrity_max_rows=cfg.integrity_max_rows)
+                  integrity_max_rows=cfg.integrity_max_rows,
+                  integrity_checks_per_block=cfg.integrity_checks_per_block)
     rpc = JsonRpcClient(cfg.rpc_url, cfg.rpc_user, cfg.rpc_password)
     ingestor = Ingestor(store, rpc, cfg)
     app = IndexerApp(store, cfg)
