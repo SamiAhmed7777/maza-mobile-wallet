@@ -46,6 +46,13 @@ Description=MAZA lean chain indexer (read-only address/tx/block/merkle queries)
 Documentation=https://github.com/SamiAhmed7777/maza-mobile-wallet/blob/master/docs/maza-indexer/README.md
 After=network-online.target
 Wants=network-online.target
+# A CRASH LOOP MUST FAIL CLOSED, NOT SPIN FOREVER. systemd's default start
+# limit (5 in 10s) does not catch a crash loop paced by RestartSec=5, so the
+# limit is stated explicitly: ten restarts inside a minute trips it, the unit
+# lands in `failed`, and the samihost watchdog takes over with its own
+# bounded escalation + Telegram alert.
+StartLimitIntervalSec=60
+StartLimitBurst=10
 
 [Service]
 Type=simple
@@ -60,7 +67,13 @@ WorkingDirectory=/opt/maza-indexer/current
 EnvironmentFile=/etc/maza-indexer.env
 # ABSOLUTE PATH - see the header. The launcher expands the release tree.
 ExecStart=/opt/maza-indexer/current/bin/maza-indexer-launcher
-Restart=on-failure
+# Restart=always, not on-failure: the indexer is a SERVER, and a CLEAN exit
+# (status 0) must not leave it silently dead. That is exactly the live defect
+# of 2026-12-03 -- the crawl loop returned from run() once it caught up with
+# the tip, the process exited 0, and `Restart=on-failure` never restarted it
+# (the watchdog did, every minute, until it escalated). A crash loop is
+# bounded by StartLimitBurst above, so `always` cannot spin forever.
+Restart=always
 RestartSec=5
 # systemd creates/chowns the state directory with the service user before
 # the first start (the installer also creates it, so a custom MAZA_INDEXER_DATADIR

@@ -461,6 +461,17 @@ class Ingestor:
             if bounded:
                 break
             if int(self.load_cursor()["height"]) >= tip:
-                break  # caught up; outer loop re-decides crawl vs poll
+                # Caught up with the tip: KEEP POLLING — do not leave the loop.
+                # This branch used to `break`, which returned from run() and
+                # EXITED THE PROCESS (status 0) the moment the crawler caught
+                # up. The unit was then "down" between blocks, the samihost
+                # watchdog (maza-indexer-watchdog) restarted it every minute,
+                # and after three failed heals it escalated (live defect
+                # 2026-12-03). The docstring already promised "Crawl from the
+                # cursor to the tip; then poll for new blocks" — this
+                # `continue` IS that poll: the next iteration re-reads the tip,
+                # finds height > tip, sleeps poll_seconds, and the HTTP API
+                # keeps serving the already-ingested chain meanwhile.
+                continue
         return {"synced_to": self.load_cursor()["height"],
                 "crawled": crawled}
