@@ -166,7 +166,7 @@ environment file and the service, then verifies the result.
 
 ### Step 3 - answer the questions
 
-The installer asks seven questions. Each one can also be answered by
+The installer asks ten questions. Each one can also be answered by
 piping a file into it, or by editing `/etc/maza-indexer.env` afterwards
 (the installer keeps any value it finds there, so you never re-answer a
 question you have already answered).
@@ -184,6 +184,9 @@ identity comes from your node.
 | `MAZA_INDEXER_BIND` | `127.0.0.1:18711` | Address and port the indexer listens on, in `host:port` form. |
 | `MAZA_INDEXER_BATCH` | `24` | Block-hash lookups per crawl batch. |
 | `MAZA_INDEXER_RATE` | `60` | Per-IP requests per minute the indexer serves before answering `429`. |
+| `MAZA_INDEXER_INTEGRITY_EVERY` | `200` | Every touched address is verified on heights divisible by this (0 = every block). |
+| `MAZA_INDEXER_INTEGRITY_MAX_ROWS` | `2000` | Addresses with more history rows than this count as "expensive". |
+| `MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK` | `0` | Extra *expensive* addresses verified per non-sampled height (0 = only on the sampled heights). |
 
 > **One launcher-only variable, not part of the app contract:**
 > `MAZA_INDEXER_PYTHON` lets the launcher choose an interpreter (it
@@ -210,10 +213,13 @@ my_rpc_password
 127.0.0.1:18711
 24
 60
+200
+2000
+0
 EOF
 ```
 
-The last three lines are optional if you are happy with the defaults. Note
+The last six lines are optional if you are happy with the defaults. Note
 that a password typed on stdin is visible in your shell history - prefer
 the interactive prompt, or write the answers to a file with mode `600`,
 use it, and delete it.

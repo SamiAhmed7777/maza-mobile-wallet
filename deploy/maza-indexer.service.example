@@ -35,6 +35,12 @@
 #   MAZA_INDEXER_BIND          HTTP bind, host:port  (default 127.0.0.1:18711)
 #   MAZA_INDEXER_BATCH         block-hash lookups per crawl batch (default 24)
 #   MAZA_INDEXER_RATE          per-IP requests per minute          (default 60)
+#   MAZA_INDEXER_INTEGRITY_EVERY            verify every touched address on
+#                                           heights divisible by this (default 200)
+#   MAZA_INDEXER_INTEGRITY_MAX_ROWS         addresses with more history rows
+#                                           than this are "expensive" (default 2000)
+#   MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK extra expensive addresses verified
+#                                           per non-sampled height (default 0)
 # There is NO chain key: the chain identity comes from the node.
 # MAZA_INDEXER_PYTHON is a launcher-only convenience (which interpreter to
 # use); the package does not read it and the installer never writes it.

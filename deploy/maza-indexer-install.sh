@@ -58,6 +58,9 @@ DEFAULT_RPC_URL="http://127.0.0.1:12832"
 DEFAULT_BIND="127.0.0.1:18711"
 DEFAULT_BATCH="24"
 DEFAULT_RATE="60"
+DEFAULT_INTEGRITY_EVERY="200"
+DEFAULT_INTEGRITY_MAX_ROWS="2000"
+DEFAULT_INTEGRITY_CHECKS_PER_BLOCK="0"
 HEALTH_TRIES=30
 HEALTH_SLEEP=1
 
@@ -102,6 +105,9 @@ reads - the installer writes no other key:
   5 MAZA_INDEXER_BIND          default 127.0.0.1:18711
   6 MAZA_INDEXER_BATCH         default 24
   7 MAZA_INDEXER_RATE          default 60
+  8 MAZA_INDEXER_INTEGRITY_EVERY            default 200
+  9 MAZA_INDEXER_INTEGRITY_MAX_ROWS         default 2000
+ 10 MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK default 0
 EOF
 }
 
@@ -181,13 +187,23 @@ fi
 # The EXACT set of keys the indexer package reads. The installer writes
 # these and nothing else - a key the package ignores is a lie in the env
 # file. MAZA_INDEXER_PYTHON is deliberately NOT here: it is a launcher-only
-# convenience, the package does not read it.
+# convenience, the package does not read it. The three integrity knobs are
+# here because the package DOES read them (maza_indexer/config.py) - an env
+# file that hides a knob the operator can tune is not the contract it
+# claims to be.
 MANAGED_KEYS="MAZA_INDEXER_RPC_URL MAZA_INDEXER_RPC_USER MAZA_INDEXER_RPC_PASSWORD \
-MAZA_INDEXER_DATADIR MAZA_INDEXER_BIND MAZA_INDEXER_BATCH MAZA_INDEXER_RATE"
+MAZA_INDEXER_DATADIR MAZA_INDEXER_BIND MAZA_INDEXER_BATCH MAZA_INDEXER_RATE \
+MAZA_INDEXER_INTEGRITY_EVERY MAZA_INDEXER_INTEGRITY_MAX_ROWS \
+MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK"
 
 env_get() {
+    # A key that is NOT in the env file must not fail the installer: the
+    # "|| true" matters because the installer runs under set -euo pipefail,
+    # and grep exits 1 when it matches nothing. Without it, asking for a key
+    # that is absent from an existing env file (a key added by a newer
+    # package, say) aborts the install instead of asking for it.
     [ -f "$ENV_DST" ] || return 0
-    grep -E "^${1}=" "$ENV_DST" 2>/dev/null | head -n 1 | cut -d= -f2-
+    grep -E "^${1}=" "$ENV_DST" 2>/dev/null | head -n 1 | cut -d= -f2- || true
 }
 
 ask() {
@@ -239,6 +255,15 @@ BATCH="$ANSWER"
 ask "MAZA_INDEXER_RATE" "$DEFAULT_RATE" \
     "Per-IP requests per minute the indexer will serve"
 RATE="$ANSWER"
+ask "MAZA_INDEXER_INTEGRITY_EVERY" "$DEFAULT_INTEGRITY_EVERY" \
+    "Verify every touched address on heights divisible by this (0 = every block)"
+INTEGRITY_EVERY="$ANSWER"
+ask "MAZA_INDEXER_INTEGRITY_MAX_ROWS" "$DEFAULT_INTEGRITY_MAX_ROWS" \
+    "Addresses with more history rows than this count as expensive"
+INTEGRITY_MAX_ROWS="$ANSWER"
+ask "MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK" "$DEFAULT_INTEGRITY_CHECKS_PER_BLOCK" \
+    "Extra expensive addresses verified per non-sampled height (0 = only on sampled heights)"
+INTEGRITY_CHECKS_PER_BLOCK="$ANSWER"
 
 # Sanity-check the answers before anything is written to disk.
 
@@ -265,7 +290,10 @@ for pair in "MAZA_INDEXER_RPC_URL=$RPC_URL" \
             "MAZA_INDEXER_DATADIR=$DATADIR" \
             "MAZA_INDEXER_BIND=$BIND" \
             "MAZA_INDEXER_BATCH=$BATCH" \
-            "MAZA_INDEXER_RATE=$RATE"; do
+            "MAZA_INDEXER_RATE=$RATE" \
+            "MAZA_INDEXER_INTEGRITY_EVERY=$INTEGRITY_EVERY" \
+            "MAZA_INDEXER_INTEGRITY_MAX_ROWS=$INTEGRITY_MAX_ROWS" \
+            "MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK=$INTEGRITY_CHECKS_PER_BLOCK"; do
     validate_value "${pair%%=*}" "${pair#*=}"
 done
 
@@ -307,6 +335,12 @@ case "$BATCH" in ''|*[!0-9]*) fail "MAZA_INDEXER_BATCH must be a number: ${BATCH
 case "$RATE"  in ''|*[!0-9]*) fail "MAZA_INDEXER_RATE must be a number: ${RATE}";; esac
 [ "$BATCH" -ge 1 ] || fail "MAZA_INDEXER_BATCH must be 1 or more (got: ${BATCH})"
 [ "$RATE" -ge 1 ] || fail "MAZA_INDEXER_RATE must be 1 or more (got: ${RATE})"
+
+# The three integrity knobs: the package parses them as ints and clamps them
+# to >= 0, so a negative or non-numeric value must never reach the env file.
+case "$INTEGRITY_EVERY" in ''|*[!0-9]*) fail "MAZA_INDEXER_INTEGRITY_EVERY must be a number: ${INTEGRITY_EVERY}";; esac
+case "$INTEGRITY_MAX_ROWS" in ''|*[!0-9]*) fail "MAZA_INDEXER_INTEGRITY_MAX_ROWS must be a number: ${INTEGRITY_MAX_ROWS}";; esac
+case "$INTEGRITY_CHECKS_PER_BLOCK" in ''|*[!0-9]*) fail "MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK must be a number: ${INTEGRITY_CHECKS_PER_BLOCK}";; esac
 
 case "$DATADIR" in *'|'*|*'&'*) fail "MAZA_INDEXER_DATADIR must not contain '|' or '&'";; esac
 [ -n "$RPC_USER" ] || fail "MAZA_INDEXER_RPC_USER is required"
@@ -395,6 +429,9 @@ ENV_TMP="$(mktemp "${ENV_DST}.tmp.XXXXXX")"
     printf 'MAZA_INDEXER_BIND=%s\n' "$BIND"
     printf 'MAZA_INDEXER_BATCH=%s\n' "$BATCH"
     printf 'MAZA_INDEXER_RATE=%s\n' "$RATE"
+    printf 'MAZA_INDEXER_INTEGRITY_EVERY=%s\n' "$INTEGRITY_EVERY"
+    printf 'MAZA_INDEXER_INTEGRITY_MAX_ROWS=%s\n' "$INTEGRITY_MAX_ROWS"
+    printf 'MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK=%s\n' "$INTEGRITY_CHECKS_PER_BLOCK"
 } > "$ENV_TMP"
 
 # Preserve any extra keys the operator added by hand.

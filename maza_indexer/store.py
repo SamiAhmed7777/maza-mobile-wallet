@@ -95,17 +95,22 @@ def verify_integrity_readonly(db_path: str, limit=None, min_rows=0):
 class Store:
     def __init__(self, path: str, integrity_every: int = 200,
                  integrity_max_rows: int = 2000,
-                 integrity_checks_per_block: int = 8):
+                 integrity_checks_per_block: int = 0):
         self.path = path
         # Write-time integrity sampling (see config.IndexerConfig): cheap
         # addresses are verified on every block, expensive ones on sampled
         # heights. 0 disables sampling (verify everything, every block).
         self.integrity_every = max(0, int(integrity_every))
         self.integrity_max_rows = max(0, int(integrity_max_rows))
-        # Bound on per-block signed-sum asserts: blocks on this chain touch
-        # ~33 addresses on average (spikes to ~1,450) and each assert costs a
-        # few ms of index reads, so checking every one on every block cost far
-        # more than the writes. Sampled heights still check all of them.
+        # Bound on the EXPENSIVE signed-sum asserts per block: blocks on this
+        # chain touch ~33 addresses on average (spikes to ~1,450) and an
+        # expensive assert costs O(rows of that address) - measured at
+        # 0.1-7 s EACH on the live 13 GB database, so 8 of them per block
+        # would turn a ~14 h catch-up into weeks. The default is therefore
+        # 0: an expensive address is verified on the sampled heights (every
+        # integrity_every blocks) and on demand by the CLI audit. Raise it
+        # to verify up to N expensive addresses on each non-sampled height
+        # too (a height that is NOT divisible by integrity_every).
         self.integrity_checks_per_block = max(0, int(integrity_checks_per_block))
         # The API is a ThreadingHTTPServer: request threads share this
         # connection, so cross-thread use must be allowed and serialized
@@ -409,27 +414,40 @@ CREATE TABLE IF NOT EXISTS counters(
         sample_due = (self.integrity_every == 0
                       or height % self.integrity_every == 0)
         # Rotation offset: on non-sample heights only a bounded slice of the
-        # touched addresses is re-summed, starting at a height-dependent
-        # offset so coverage spreads across the alphabet instead of always
-        # checking the same names. Blocks here touch ~33 addresses on average
-        # (spikes to ~1,450); checking all of them every block cost far more
-        # than the writes themselves.
+        # EXPENSIVE touched addresses is re-summed, starting at a
+        # height-dependent offset so coverage spreads across the alphabet
+        # instead of always checking the same names. Blocks here touch ~33
+        # addresses on average (spikes to ~1,450); checking all of them every
+        # block cost far more than the writes themselves.
+        #
+        # The slice is the EXPENSIVE addresses only: their assert costs
+        # O(rows of that address) (exchange addresses carry 100k-322k rows),
+        # while a cheap address's assert is bounded by
+        # integrity_max_rows. A cheap address therefore keeps the documented
+        # every-block guarantee on EVERY block, even when the block touches
+        # more addresses than the budget - the slice SKIPS over an expensive
+        # address, it never ends the scan.
         order = sorted(touched)
         if order:
             start = height % len(order)
             order = order[start:] + order[:start]
         budget = None if sample_due else max(0, self.integrity_checks_per_block)
-        checked = 0
+        expensive_checked = 0
         for addr in order:
-            if budget is not None:
-                if checked >= budget:
-                    break
-                row = c.execute("SELECT tx_count FROM addresses"
-                                " WHERE address=?", (addr,)).fetchone()
-                if row is not None and row[0] > self.integrity_max_rows:
+            if budget is None:
+                # Sampled height: every touched address is verified.
+                self._assert_address_integrity(addr)
+                continue
+            row = c.execute("SELECT tx_count FROM addresses"
+                            " WHERE address=?", (addr,)).fetchone()
+            if row is not None and row[0] > self.integrity_max_rows:
+                # Expensive address: outside the bounded slice it is skipped
+                # for this block (it is re-verified on the next sampled
+                # height, and the CLI audit covers it on demand).
+                if expensive_checked >= budget:
                     continue
+                expensive_checked += 1
             self._assert_address_integrity(addr)
-            checked += 1
         # Counter maintenance (IDX-9c-i): same transaction as the data,
         # so a crash or rollback can never leave counters drifted from
         # the tables they describe.

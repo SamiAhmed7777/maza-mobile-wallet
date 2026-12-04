@@ -58,7 +58,7 @@ class IndexerConfig:
 
     def __init__(self, rpc_url, rpc_user, rpc_password, datadir, host,
                  port, batch, rate, integrity_every=200,
-                 integrity_max_rows=2000, integrity_checks_per_block=8):
+                 integrity_max_rows=2000, integrity_checks_per_block=0):
         self.rpc_url = rpc_url
         self.rpc_user = rpc_user
         self.rpc_password = rpc_password
@@ -77,11 +77,15 @@ class IndexerConfig:
         # available: `python3 -m maza_indexer --verify-integrity`.
         self.integrity_every = integrity_every
         self.integrity_max_rows = integrity_max_rows
-        # Bound on per-block signed-sum asserts. Blocks on this chain touch
-        # ~33 addresses on average and up to ~1,450, and each assert costs a
-        # few ms of index reads; unbounded checking made the crawl ~10x
-        # slower than the write path needs to be. The full pass on
-        # integrity_every heights still covers every touched address.
+        # Bound on per-block signed-sum asserts for the EXPENSIVE addresses.
+        # Blocks on this chain touch ~33 addresses on average and up to
+        # ~1,450, and an expensive assert costs O(rows of that address) -
+        # 0.1-7 s EACH on the live 13 GB database, so eight of them per block
+        # would turn a ~14 h catch-up into weeks. The default is 0: an
+        # expensive address is verified on the integrity_every heights (which
+        # still cover every touched address) and on demand by the full pass.
+        # Cheap addresses are NOT bounded by this knob - they are verified on
+        # every block.
         self.integrity_checks_per_block = integrity_checks_per_block
 
     @classmethod
@@ -106,7 +110,7 @@ class IndexerConfig:
                              _DEFAULTS["MAZA_INDEXER_RATE"])),
             integrity_every=int(env.get("MAZA_INDEXER_INTEGRITY_EVERY", 200)),
             integrity_checks_per_block=int(
-                env.get("MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK", 8)),
+                env.get("MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK", 0)),
             integrity_max_rows=int(env.get("MAZA_INDEXER_INTEGRITY_MAX_ROWS", 2000)),
         )
 

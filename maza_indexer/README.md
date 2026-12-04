@@ -35,6 +35,7 @@ measured.**  `--status` shows how far the crawl has actually gotten.
 | MAZA_INDEXER_RATE         | 60                       | per-IP req/min token bucket      |
 | MAZA_INDEXER_INTEGRITY_EVERY | 200                  | verify *expensive* addresses on heights divisible by this (0 = every block) |
 | MAZA_INDEXER_INTEGRITY_MAX_ROWS | 2000               | addresses with more history rows than this are "expensive" |
+| MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK | 0          | extra *expensive* addresses verified per non-sampled height (0 = only on sampled heights) |
 
 ## Scope notes (design, not defects)
 
@@ -118,6 +119,13 @@ Current policy:
   block touches them, so drift on such an address is caught the next time that
   address is touched at a sampled height — not necessarily within a fixed
   number of blocks;
+* `MAZA_INDEXER_INTEGRITY_CHECKS_PER_BLOCK` (default 0) additionally verifies
+  up to N *expensive* addresses on each non-sampled height (one that is NOT
+  divisible by `MAZA_INDEXER_INTEGRITY_EVERY`), rotating through the touched
+  set. It is 0 by default because an expensive assert costs O(rows):
+  measured on the live 13 GB database at 0.1-7 s per address, so 8 of them
+  per block would turn a ~14 h catch-up into weeks. It does NOT bound the
+  cheap addresses — those keep the every-block guarantee above;
 * a failure rolls the whole window back exactly as before;
 * `MAZA_INDEXER_INTEGRITY_EVERY=0` restores verify-everything behaviour.
 
