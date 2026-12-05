@@ -26,6 +26,11 @@ server's play funds; the send card inside the WALLET tab says
 
 ## 2. Install and connect
 
+> **Public build:** there is no Connect screen and no token - the app opens
+> at wallet creation and uses the public service automatically. The steps
+> below describe the **bench build** (the test harness).
+
+
 1. Install the APK (from the tester link your operator sent, or build it
    yourself: `bash android/build-apk.sh`).
 2. Open the app. You land on the Connect screen.

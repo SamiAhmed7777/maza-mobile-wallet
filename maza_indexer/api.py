@@ -24,16 +24,28 @@ from typing import List, Optional, Tuple
 from . import config as config_mod
 from . import ingest as ingest_mod
 from . import proofs as proofs_mod
+from . import qr as qr_mod
+from .hashutil import base58check_decode
+from .rpc import RpcError
 from .store import Store
+from .api_v2 import V2Router
+from .mempool import MempoolStore
 
 MAX_BODY = 65536
 ADDRESS_CAP = 100
 TXIDS_CAP = 500
+UTXO_CAP = 500
 
 _RX_ADDRESS = re.compile(r"^/api/v0/address/([^/?]+)$")
 _RX_TX = re.compile(r"^/api/v0/tx/([^/?]+)$")
 _RX_BLOCK = re.compile(r"^/api/v0/block/([^/?]+)$")
 _RX_PROOF = re.compile(r"^/api/v0/proof/([^/]+)/([^/?]+)$")
+_RX_UTXOS = re.compile(r"^/api/v1/utxos/([^/?]+)$")
+_RX_QR = re.compile(r"^/api/v1/qr/([^/?]+)$")
+MAX_WALLET_ADDRS = 100
+
+# Inherited address versions (chainparams.cpp): mainnet 50, testnet 9.
+ADDRESS_VERSIONS = frozenset({50, 9})
 
 # Trust model (F1): X-Forwarded-For is honored ONLY from TCP peers in this
 # set.  Default = the loopback addresses: on the documented loopback-only
@@ -41,6 +53,20 @@ _RX_PROOF = re.compile(r"^/api/v0/proof/([^/]+)/([^/?]+)$")
 # /indexer/* -> 127.0.0.1:18711).  Membership is tested on the PARSED peer
 # ("0:0:0:0:0:0:0:1" normalizes to "::1").
 TRUSTED_PROXIES = frozenset({"127.0.0.1", "::1"})
+
+
+def _valid_address(value: str) -> bool:
+    """Cheap syntactic gate for the v1 routes: base58check + a MAZA version.
+
+    The v0 address route answers 404 for anything unknown; the v1 UTXO route
+    distinguishes "not an address" (400) from "valid, no coins" (200 []), so
+    it needs this check. It is NOT an ownership claim - addresses are public.
+    """
+    try:
+        version, payload = base58check_decode(value)
+    except ValueError:
+        return False
+    return version in ADDRESS_VERSIONS and len(payload) == 20
 
 
 def parse_tx_prevouts(tx_hex: str) -> List[dict]:
@@ -192,16 +218,24 @@ class IndexerApp:
     """Route dispatch, decoupled from the socket layer for tests."""
 
     def __init__(self, store: Store, cfg: config_mod.IndexerConfig,
-                 rate_limiter: Optional[RateLimiter] = None):
+                 rate_limiter: Optional[RateLimiter] = None,
+                 rpc=None):
         self.store = store
         self.cfg = cfg
         self.rate = rate_limiter or RateLimiter(cfg.rate)
+        # Optional: only the v1 broadcast relay needs the daemon. A read-only
+        # deployment (tests, an operator mirror) leaves it None and the relay
+        # answers 503 instead of pretending to work.
+        self.rpc = rpc
+        # v2 API: block explorer + mempool visibility (Sami approved 2026-12-05)
+        self.mempool_store = MempoolStore() if rpc is not None else None
+        self.v2 = V2Router(store, self.mempool_store)
 
-    def handle(self, method: str, path: str, content_length: int, ip: str
-               ) -> Tuple[int, dict]:
+    def handle(self, method: str, path: str, content_length: int, ip: str,
+               body: bytes = b"") -> Tuple[int, object]:
         """Catch-all dispatch: ANY route exception = JSON 500 (the handler
         never drops the connection)."""
-        if method != "GET":
+        if method not in ("GET", "POST"):
             return 405, {"error": "method not allowed"}
         if content_length is None:
             cl = 0
@@ -217,16 +251,33 @@ class IndexerApp:
         if not self.rate.allow(ip):
             return 429, {"error": "rate limited"}
         try:
-            return self.route(path)
+            return self.route(method, path, body)
         except Exception:
             traceback.print_exc(file=sys.stderr)
             return 500, {"error": "internal error"}
 
     # ------------------------------------------------------------------
-    def route(self, path: str) -> Tuple[int, dict]:
+    def route(self, method: str, path: str,
+              body: bytes = b"") -> Tuple[int, object]:
+        # v2 routes take priority for /api/v2/* prefix
+        v2_result = self.v2.route(method, path)
+        if v2_result is not None:
+            return v2_result
         base = path.split("?", 1)[0]
+        if method == "POST":
+            if base == "/api/v1/broadcast":
+                return self.broadcast(body)
+            if base == "/api/v1/wallet":
+                return self.wallet(body)
+            return 405, {"error": "method not allowed"}
         if base == "/health":
             return self.health()
+        m = _RX_QR.match(base)
+        if m:
+            return self.qr(m.group(1), path)
+        m = _RX_UTXOS.match(base)
+        if m:
+            return self.utxos(m.group(1))
         m = _RX_ADDRESS.match(base)
         if m:
             return self.address(m.group(1))
@@ -265,6 +316,119 @@ class IndexerApp:
             "truncated": truncated,
             "txs": history,
         }
+
+    def utxos(self, addr: str) -> Tuple[int, dict]:
+        """Unspent outputs for one address (v1, public-wallet read path).
+
+        A valid address with no history is an honest 200 with an empty list
+        (a fresh wallet address has no coins yet) - NOT a 404, which the app
+        would have to special-case. An unbuilt UTXO index is a 503: an empty
+        list there would read as "no coins" and a wallet could build a broken
+        spend from it.
+        """
+        if not _valid_address(addr):
+            return 400, {"error": "invalid address"}
+        if not self.store.utxos_ready():
+            return 503, {"error": "utxo index not built"}
+        summary = self.store.address_summary(addr)
+        rows, truncated = self.store.utxos_for_address(addr, cap=UTXO_CAP)
+        return 200, {
+            "address": addr,
+            "balance_sats": summary["balance_sats"] if summary else 0,
+            "truncated": truncated,
+            "utxos": rows,
+        }
+
+    def wallet(self, body: bytes) -> Tuple[int, dict]:
+        """Batched read for a wallet's whole address set (one poll = one
+        request). Same data as the per-address routes, keyed by address."""
+        if not self.store.utxos_ready():
+            return 503, {"error": "utxo index not built"}
+        try:
+            data = json.loads(body.decode("utf-8")) if body else None
+        except (UnicodeDecodeError, ValueError):
+            return 400, {"error": "invalid json"}
+        if not isinstance(data, dict):
+            return 400, {"error": "invalid json"}
+        addresses = data.get("addresses")
+        if (not isinstance(addresses, list) or not addresses
+                or len(addresses) > MAX_WALLET_ADDRS):
+            return 400, {"error": "addresses must be a list of 1..%d"
+                                  % MAX_WALLET_ADDRS}
+        unique: List[str] = []
+        for addr in addresses:
+            if not isinstance(addr, str) or not _valid_address(addr):
+                return 400, {"error": "invalid address in list"}
+            if addr not in unique:
+                unique.append(addr)
+        tip = self.store.tip_height() or 0
+        out = {}
+        for addr in unique:
+            summary = self.store.address_summary(addr)
+            utxos, trunc_u = self.store.utxos_for_address(addr, cap=UTXO_CAP)
+            txs, trunc_h = self.store.address_history(addr, cap=ADDRESS_CAP)
+            out[addr] = {
+                "balance_sats": summary["balance_sats"] if summary else 0,
+                "utxos": utxos,
+                "txs": txs,
+                "truncated": trunc_u or trunc_h,
+            }
+        return 200, {"height": tip, "addresses": out}
+
+    def qr(self, addr: str, path: str):
+        """PNG payment QR for one address (optional ?amount=<8dp MAZA>).
+
+        Rendered here so the app needs no QR encoder of its own; the payload
+        is the address or the official maza: URI, both public data.
+        """
+        if not _valid_address(addr):
+            return 400, {"error": "invalid address"}
+        from urllib.parse import parse_qs, urlsplit
+        amount = (parse_qs(urlsplit(path).query).get("amount") or [""])[0]
+        payload = "maza:" + addr
+        if amount:
+            if re.fullmatch(r"[0-9]{1,12}(\.[0-9]{1,8})?", amount) is None:
+                return 400, {"error": "invalid amount"}
+            payload += "?amount=" + amount
+        try:
+            png = qr_mod.payload_png(payload)
+        except ValueError as exc:
+            return 400, {"error": str(exc)}
+        return 200, png
+
+    def broadcast(self, body: bytes) -> Tuple[int, dict]:
+        """Relay a client-signed raw transaction (v1).
+
+        The wallet SIGNS on the device; this endpoint only hands the bytes to
+        the daemon, so there is no key material and no spend authority here.
+        The daemon's own rejection text is the answer (400), never a 500:
+        a refused transaction is a definitive result, not a server fault.
+        """
+        if self.rpc is None:
+            return 503, {"error": "relay disabled"}
+        try:
+            data = json.loads(body.decode("utf-8")) if body else None
+        except (UnicodeDecodeError, ValueError):
+            return 400, {"error": "invalid json"}
+        if not isinstance(data, dict):
+            return 400, {"error": "invalid json"}
+        tx_hex = data.get("hex")
+        if not isinstance(tx_hex, str) or not tx_hex:
+            return 400, {"error": "hex required"}
+        if len(tx_hex) % 2 or len(tx_hex) > MAX_BODY:
+            return 413, {"error": "transaction too large"}
+        if re.fullmatch(r"[0-9a-fA-F]+", tx_hex) is None:
+            return 400, {"error": "hex must be hexadecimal"}
+        try:
+            txid = self.rpc.call("sendrawtransaction", [tx_hex.lower()])
+        except RpcError as exc:
+            return 400, {"error": str(exc)[:300]}
+        except Exception:
+            traceback.print_exc(file=sys.stderr)
+            return 502, {"error": "relay unavailable"}
+        if not isinstance(txid, str) or not txid:
+            return 502, {"error": "relay returned no txid"}
+        return 200, {"txid": txid}
 
     def tx(self, txid: str) -> Tuple[int, dict]:
         row = self.store.get_tx_row(txid)
@@ -368,7 +532,20 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # count-only, no addresses/tokens
         sys.stderr.write("API %s\n" % (fmt % args if args else fmt))
 
-    def _send(self, status: int, obj: dict, body: bool = True) -> None:
+    def _send(self, status: int, obj, body: bool = True) -> None:
+        if isinstance(obj, (bytes, bytearray)):
+            # Binary answer (the v1 QR route): raw PNG, not JSON.
+            payload = bytes(obj)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                if body:
+                    self.wfile.write(payload)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+            return
         payload = json.dumps(obj).encode("utf-8")
         try:
             self.send_response(status)
@@ -424,17 +601,43 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         payload = json.dumps({"error": "method not allowed"}).encode("utf-8")
         self.send_response(405)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Allow", "GET, HEAD")
+        self.send_header("Allow", "GET, HEAD, POST")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
 
     def do_POST(self):
+        # The ONLY POST route is the v1 broadcast relay; every other path
+        # gets the same 405 (with Allow) as any other unsupported verb. The
+        # body is bounded BEFORE it is read, so an oversized claim never gets
+        # buffered.
+        if self.path.split("?", 1)[0] not in ("/api/v1/broadcast",
+                                              "/api/v1/wallet"):
+            self._method_not_allowed()
+            return
+        try:
+            raw_length = self.headers.get("Content-Length")
+            length = int(raw_length) if raw_length else 0
+            if length < 0 or length > MAX_BODY:
+                self._send(413, {"error": "payload too large"})
+                return
+        except ValueError:
+            self._send(413, {"error": "invalid content-length"})
+            return
+        body = self.rfile.read(length) if length else b""
+        try:
+            status, obj = self.app.handle("POST", self.path, length,
+                                          self.client_ip(), body)
+        except Exception:
+            traceback.print_exc(file=sys.stderr)
+            status, obj = 500, {"error": "internal error"}
+        self._send(status, obj)
+
+    def do_PUT(self):
         self._method_not_allowed()
 
-    do_PUT = do_POST
-    do_DELETE = do_POST
-    do_OPTIONS = do_POST
+    do_DELETE = do_PUT
+    do_OPTIONS = do_PUT
 
     def __getattr__(self, name):
         # Catch-all 405 (F2 completion): any HTTP verb WITHOUT an explicit

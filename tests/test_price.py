@@ -1197,9 +1197,15 @@ class TestPriceEndpoint(bench.BenchHarness):
             with exc:  # an error response is an open socket until closed
                 return exc.code, json_or_none(exc.read())
 
-    def test_requires_the_bench_token(self):
-        self.assertEqual(self.get_price()[0], 401)
-        self.assertEqual(self.exchange.calls, 0)
+    def test_price_is_public(self):
+        # PUBLIC contract (2026-12-04): the price line is a display feed of
+        # public market data - no credential, no wallet state, no spend. The
+        # product wallet has no token to present, so the route answers
+        # without one (and the request path still never fetches upstream).
+        status, body = self.get_price()
+        self.assertEqual(status, 200)
+        self.assertIsInstance(body, dict)
+        self.assertIn("price", body)
 
     def warm(self):
         # The request path never fetches (M27): a round is the

@@ -76,6 +76,8 @@ public class MainActivity extends Activity
      *  visible on purpose: the settings screen edits the SAME saved URL the
      *  Connect card reads). */
     static final String PREFS = "maza";
+    /** Start time of the incomplete run already reported to the user. */
+    static final String KEY_DIAG_REPORTED = "diag_reported_ts";
     static final String KEY_URL = NetworkSetting.KEY_URL_MAINNET;
     static final String DEFAULT_URL = "https://mazatest.sami-host.me"; // public TEST endpoint (see deploy/PUBLIC-HOSTING.md); field stays user-editable
 
@@ -128,8 +130,10 @@ public class MainActivity extends Activity
      *  path restarts the activity. */
     private UiTheme.Palette pal;
 
-    private static final String[] TABS = {"BALANCE", "RECEIVE", "SEND", "HISTORY", "WALLET"};
-    private static final int TAB_WALLET = 4;
+    private static final String[] TABS = BuildMode.PUBLIC
+            ? new String[]{"WALLET"}
+            : new String[]{"BALANCE", "RECEIVE", "SEND", "HISTORY", "WALLET"};
+    private static final int TAB_WALLET = TABS.length - 1;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable pollTask = this::refresh;
@@ -158,6 +162,8 @@ public class MainActivity extends Activity
     // the PIN itself); this class owns only the UI surfaces. With no PIN set
     // the app behaves exactly as before (gate inert).
     private PinGuard pinGuard;
+    /** True when the previous run's crash report owns this activity. */
+    private boolean crashViewShown;
     /** The LIVE session guard (per-instance policies start locked by design).
      *  SettingsActivity.onResume consults this for the screen-level re-lock,
      *  so an already-unlocked session stays open there. Nulled in onDestroy. */
@@ -264,8 +270,26 @@ public class MainActivity extends Activity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashHandler.install(this);
+        Diag.step("main.onCreate entered");
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        // A previous run that died leaves its trace here; show it before any
+        // wallet code so a repeat crash can never hide the reason again.
+        if (CrashHandler.showSavedCrash(this)) { crashViewShown = true; return; }
+        // No saved trace but the previous run never reached "ready": report
+        // its step log ONCE (keyed by that run's start time), then let the
+        // app start normally.
+        long badRun = Diag.lastRunIncompleteTs();
+        if (badRun > 0 && prefs.getLong(KEY_DIAG_REPORTED, 0L) != badRun) {
+            prefs.edit().putLong(KEY_DIAG_REPORTED, badRun).apply();
+            crashViewShown = true;
+            CrashHandler.showText(this,
+                    "MAZA Wallet " + BuildConfigShim.VERSION + " stopped at startup - send this screen",
+                    Diag.tail(4000), false);
+            return;
+        }
         AppLog.i("app start");
+        Diag.step("prefs ready");
         // S-4: saved theme mode through lane S-3's ThemeController, BEFORE the
         // first setContentView (showConnect() below). The manifest's inline
         // platform theme stays the pre-attach fallback.
@@ -283,10 +307,24 @@ public class MainActivity extends Activity
         applySavedAutolock();
         pinGuard = new PinGuard(this);
         sActiveGuard = pinGuard; // live session guard: SettingsActivity resume gate reads it
-        // Always start at the Connect card: the token is entered per session
-        // (memory-only; no stored credentials, no auto-attempt - the baked-in
-        // bench-edition token was removed when the endpoint went public: a
-        // token shipped inside the APK would defeat the gate it guards).
+        Diag.step("pinGuard ready");
+        // PUBLIC build: no credential screen exists. The wallet talks to
+        // public infrastructure; the session starts immediately with an empty
+        // token (Api omits the Authorization header entirely when it is
+        // empty) and the WALLET tab is the whole UI.
+        if (BuildMode.PUBLIC) {
+            String saved = prefs.getString(NetworkSetting.urlPrefKey(activeNetwork()), DEFAULT_URL);
+            baseUrl = stripSlash(saved == null || saved.isEmpty() ? DEFAULT_URL : saved);
+            sessionNetId = activeNetwork().id;
+            token = "";
+            Diag.step("public session, baseUrl=" + baseUrl);
+            showWallet();
+            return;
+        }
+        // Bench build: always start at the Connect card - the token is
+        // entered per session (memory-only; no stored credentials, no
+        // auto-attempt - a token shipped inside the APK would defeat the
+        // gate it guards).
         showConnect("");
     }
 
@@ -348,6 +386,8 @@ public class MainActivity extends Activity
     @Override
     protected void onResume() {
         super.onResume();
+        // The crash report screen owns the activity: no wallet code may run.
+        if (crashViewShown) return;
         // W3-a: Settings is a separate activity, so a theme chosen there lands
         // here as this screen resuming. Re-resolve the palette and repaint in
         // place when it changed - BEFORE the lock overlay decisions below, so
@@ -471,6 +511,7 @@ public class MainActivity extends Activity
         schedulePoll();
         ui.removeCallbacks(lockTick);
         ui.postDelayed(lockTick, 10_000);
+        Diag.ready();
     }
 
     /** Build every wallet view into the CURRENT palette and show it (landing
@@ -480,6 +521,7 @@ public class MainActivity extends Activity
         // M8b: a rebuild (unlock or theme repaint) discards any live scan
         // surface - stale view references must never survive the rebuild.
         closeScan();
+        Diag.step("buildWalletUi:start");
         // Reset the selected-tab index: a successful unlock REBUILDS the whole
         // wallet UI, and selectTab(0) below must count as the initial
         // selection (no navigation refresh) so each unlock/reconnect performs
@@ -495,11 +537,14 @@ public class MainActivity extends Activity
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        buildBalanceTab();
-        buildReceiveTab();
-        buildSendTab();
-        buildHistoryTab();
+        if (!BuildMode.PUBLIC) {
+            buildBalanceTab();
+            buildReceiveTab();
+            buildSendTab();
+            buildHistoryTab();
+        }
         buildWalletTab();
+        Diag.step("buildWalletUi:tabs");
 
         // Bottom tab bar: 4 equal-weight buttons, always visible.
         View divider = new View(this);
@@ -534,7 +579,9 @@ public class MainActivity extends Activity
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(rootWrap);
         walletWrap = rootWrap;
+        Diag.step("buildWalletUi:setContentView");
         selectTab(0);
+        Diag.step("buildWalletUi:selectTab");
     }
 
     // ------------------------------------- W3-a: live theme repaint
@@ -1062,6 +1109,14 @@ public class MainActivity extends Activity
         ui.post(this::lockOut);
     }
 
+    @Override
+    public void showFatal(String text) {
+        crashViewShown = true;
+        CrashHandler.showText(this,
+                "MAZA Wallet " + BuildConfigShim.VERSION + " - setup failed",
+                text, false);
+    }
+
     /** S-2a: SelfCustody consults this at the START of every protected
      *  handler (send / create / import seed) so an in-flight tap that raced
      *  an expiry cannot act while the lock engages (judge r2). Showing the
@@ -1238,6 +1293,13 @@ public class MainActivity extends Activity
     }
 
     private void refresh() {
+        // PUBLIC build: there is no bench session to poll - the wallet tab
+        // owns its own read loop (one batched indexer request per tick).
+        if (BuildMode.PUBLIC) {
+            if (selfCustody != null) selfCustody.refresh();
+            schedulePoll();
+            return;
+        }
         if (token == null) return;
         ui.removeCallbacks(pollTask);
         new Thread(() -> {
@@ -1286,7 +1348,10 @@ public class MainActivity extends Activity
     private void pollPrice() {
         final String forUrl = baseUrl;
         final String tok = token;
-        final long ticket = tok == null ? PricePoll.NOT_DUE
+        // PUBLIC: the price feed carries no credential, so a session without
+        // a token is still a session that may ask for a price.
+        final long ticket = (tok == null && !BuildMode.PUBLIC)
+                ? PricePoll.NOT_DUE
                 : pricePoll.due(SystemClock.elapsedRealtime());
         if (ticket == PricePoll.NOT_DUE) {
             renderPrice(pricePoll.last());
@@ -1373,6 +1438,7 @@ public class MainActivity extends Activity
     private void paintState(WalletState ws, boolean fetchQr) {
         lastState = ws;
         fee = ws.fee;
+        if (balanceTv == null) return; // PUBLIC build: no bench BALANCE tab
         balanceTv.setText(fmtAmount(ws.balance) + " MAZA");
         // M14: bench-account receive notification (strict increase between
         // consecutive polls; the first sample of a session never fires).
@@ -1452,6 +1518,10 @@ public class MainActivity extends Activity
     }
 
     private void loadQr() {
+        // PUBLIC: the bench RECEIVE tab (and its QR views) does not exist;
+        // the wallet has its own QR. Calling through here crashed the app at
+        // launch (NPE before the first request) - never again.
+        if (BuildMode.PUBLIC) return;
         loadQrPath("/api/qr.png", null);
     }
 
@@ -1498,6 +1568,9 @@ public class MainActivity extends Activity
      *  /api/qr.png (the query string is stripped for the route lookup). */
     private void loadQrPath(final String path, final String successStatus) {
         if (token == null) return;
+        // The QR views belong to the bench RECEIVE tab; a build without that
+        // tab (PUBLIC) has none, and dereferencing them here crashed startup.
+        if (qrStatusTv == null || qrIv == null) return;
         qrStatusTv.setText(getString(R.string.qr_loading));
         qrStatusTv.setTextColor(pal.textSecondary());
         new Thread(() -> {

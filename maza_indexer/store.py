@@ -18,6 +18,7 @@ Design points pinned by the lane brief:
 import json
 import os
 import sqlite3
+import time
 import threading
 from typing import Dict, List, Optional, Tuple
 
@@ -171,6 +172,21 @@ CREATE TABLE IF NOT EXISTS outputs(
   PRIMARY KEY(txid, vout))""")
         c.execute("CREATE INDEX IF NOT EXISTS outputs_spent_by"
                   " ON outputs(spent_by)")
+        # Per-address unspent-output index (public-wallet v1): the v0 surface
+        # serves balance/history only; a wallet that SIGNS ITS OWN transactions
+        # needs its UTXOs. addresses_json is a JSON array, so it cannot be
+        # indexed in place -- this table carries one row per (address, output)
+        # and is maintained in the same transaction as `outputs`.
+        c.execute("""
+CREATE TABLE IF NOT EXISTS output_addresses(
+  address TEXT NOT NULL,
+  txid TEXT NOT NULL,
+  vout INTEGER NOT NULL,
+  value_sats INTEGER NOT NULL,
+  spent_height INTEGER,
+  PRIMARY KEY(address, txid, vout))""")
+        c.execute("CREATE INDEX IF NOT EXISTS output_addresses_live"
+                  " ON output_addresses(address, spent_height)")
         c.execute("""
 CREATE TABLE IF NOT EXISTS addr_tx(
   address TEXT NOT NULL,
@@ -199,6 +215,21 @@ CREATE TABLE IF NOT EXISTS counters(
                     "SELECT COUNT(*) FROM %s" % name).fetchone()[0]
                 c.execute("INSERT INTO counters(name, value) VALUES(?,?)",
                           (name, int(real)))
+        # Readiness marker: a live DB that predates output_addresses must NOT
+        # answer an empty UTXO list (a wallet would read that as "no coins"
+        # and build a broken transaction). Fresh DBs are ready immediately; a
+        # backfilled DB is marked by the migration CLI. The serve path 503s
+        # until ready.
+        row = c.execute("SELECT value FROM counters WHERE name='utxo_index'"
+                        ).fetchone()
+        if row is None:
+            # Existence check, NOT COUNT(*): on a live database `outputs` holds
+            # millions of rows and a full scan here blocked startup past the
+            # installer's health gate (the release was rolled back, 2026-12-04).
+            any_output = c.execute("SELECT 1 FROM outputs LIMIT 1").fetchone()
+            if any_output is None:
+                c.execute("INSERT INTO counters(name, value)"
+                          " VALUES('utxo_index', 1)")
         c.commit()
 
     def close(self) -> None:
@@ -342,6 +373,13 @@ CREATE TABLE IF NOT EXISTS counters(
                     (tx["txid"], vout["vout"],
                      json.dumps(vout["addresses"]), vout["value_sats"],
                      vout["script_type"]))
+                for addr in vout["addresses"]:
+                    c.execute(
+                        "INSERT OR IGNORE INTO output_addresses(address,"
+                        " txid, vout, value_sats, spent_height)"
+                        " VALUES(?,?,?,?,NULL)",
+                        (addr, tx["txid"], vout["vout"],
+                         vout["value_sats"]))
         # Vin resolution is a DURABLE lookup against outputs (the prevout
         # rows of this block were all inserted above, so same-block
         # spends resolve too).  Nets accumulate per (address, tx) and
@@ -367,6 +405,10 @@ CREATE TABLE IF NOT EXISTS counters(
                     " WHERE txid=? AND vout=?",
                     (tx["txid"], height, vin["prev_txid"],
                      vin["prev_vout"]))
+                c.execute(
+                    "UPDATE output_addresses SET spent_height=?"
+                    " WHERE txid=? AND vout=?",
+                    (height, vin["prev_txid"], vin["prev_vout"]))
                 for addr in json.loads(addresses_json):
                     nets.setdefault((addr, tx["txid"]),
                                     [0, height, idx])[0] -= value_sats
@@ -514,10 +556,17 @@ CREATE TABLE IF NOT EXISTS counters(
             c.execute(
                 "UPDATE outputs SET spent_by=NULL, spent_height=NULL"
                 " WHERE spent_height >= ?", (height,))
+            c.execute(
+                "UPDATE output_addresses SET spent_height=NULL"
+                " WHERE spent_height >= ?", (height,))
             n_outputs = c.execute(
                 "DELETE FROM outputs WHERE txid IN"
                 " (SELECT txid FROM txs WHERE height >= ?)",
                 (height,)).rowcount
+            c.execute(
+                "DELETE FROM output_addresses WHERE txid IN"
+                " (SELECT txid FROM txs WHERE height >= ?)",
+                (height,))
             n_addr_tx = c.execute(
                 "DELETE FROM addr_tx WHERE height >= ?",
                 (height,)).rowcount
@@ -656,6 +705,93 @@ CREATE TABLE IF NOT EXISTS counters(
                for r in rows[:cap]]
         return out, truncated
 
+    def utxos_for_address(self, address: str, cap: int = 500
+                          ) -> Tuple[List[dict], bool]:
+        """Unspent outputs paying this address, largest first.
+
+        (rows, truncated).  Money is integer sats.  A row is one output; an
+        output paying several addresses appears once per address (the same
+        convention addr_tx already uses for balances).  Callers MUST have
+        checked utxos_ready() first: an unbuilt index answers empty, and an
+        empty UTXO list reads to a wallet as "no coins".
+        """
+        with self._ro_lock:
+            rows = self._ro.execute(
+                "SELECT oa.txid, oa.vout, oa.value_sats, t.height"
+                " FROM output_addresses oa JOIN txs t ON t.txid = oa.txid"
+                " WHERE oa.address=? AND oa.spent_height IS NULL"
+                " ORDER BY oa.value_sats DESC, oa.txid, oa.vout LIMIT ?",
+                (address, cap + 1)).fetchall()
+        truncated = len(rows) > cap
+        return ([{"txid": r[0], "vout": r[1], "value_sats": r[2],
+                  "height": r[3]}
+                 for r in rows[:cap]], truncated)
+
+    def utxos_ready(self) -> bool:
+        """True once every output is represented in output_addresses."""
+        with self._ro_lock:
+            row = self._ro.execute(
+                "SELECT value FROM counters WHERE name='utxo_index'"
+                ).fetchone()
+        return row is not None and int(row[0]) == 1
+
+    def backfill_output_addresses(self, batch: int = 5000,
+                                  progress=None) -> int:
+        """One-time migration: fill output_addresses from outputs.
+
+        Idempotent (INSERT OR IGNORE) and batched so it can run against a
+        live database without holding the write lock for long.  On success it
+        sets the readiness marker.  Returns the number of rows inserted.
+        """
+        inserted = 0
+        last_rowid = 0
+        while True:
+            with self._lock:
+                c = self.conn
+                # The live ingest holds the write lock for whole crawl
+                # windows. A one-shot BEGIN IMMEDIATE died with "database is
+                # locked" against the running service (2026-12-04), so the
+                # migration QUEUES for the lock instead of crashing.
+                for attempt in range(24):
+                    try:
+                        c.execute("BEGIN IMMEDIATE")
+                        break
+                    except sqlite3.OperationalError:
+                        if attempt == 23:
+                            raise
+                        time.sleep(5)
+                try:
+                    rows = c.execute(
+                        "SELECT rowid, txid, vout, addresses_json,"
+                        " value_sats, spent_height FROM outputs"
+                        " WHERE rowid > ? ORDER BY rowid LIMIT ?",
+                        (last_rowid, batch)).fetchall()
+                    for rowid, txid, vout, addrs_json, value_sats, spent in rows:
+                        for addr in json.loads(addrs_json):
+                            cur = c.execute(
+                                "INSERT OR IGNORE INTO output_addresses"
+                                "(address, txid, vout, value_sats, spent_height)"
+                                " VALUES(?,?,?,?,?)",
+                                (addr, txid, vout, value_sats, spent))
+                            # Count REAL inserts: a second pass over the same
+                            # rows must report 0, not the number of attempts.
+                            inserted += max(0, cur.rowcount)
+                    if rows:
+                        last_rowid = rows[-1][0]
+                    else:
+                        c.execute("INSERT INTO counters(name, value)"
+                                  " VALUES('utxo_index', 1)"
+                                  " ON CONFLICT(name) DO UPDATE SET value=1")
+                    c.execute("COMMIT")
+                except Exception:
+                    c.execute("ROLLBACK")
+                    raise
+            if progress is not None and rows:
+                progress(inserted, last_rowid)
+            if not rows:
+                break
+        return inserted
+
     def has_address(self, address: str) -> bool:
         with self._ro_lock:
             return self._ro.execute(
@@ -680,3 +816,146 @@ CREATE TABLE IF NOT EXISTS counters(
                 "out-of-band; reopen the store to re-backfill"
                 % ", ".join(missing))
         return {name: got[name] for name in _COUNT_NAMES}
+
+    # ------------------------------------------------------------------
+    # v2 API serve paths (Block Explorer Public API)
+    # ------------------------------------------------------------------
+    def blocks_since(self, since_height: int, limit: int = 50
+                     ) -> Tuple[List[dict], bool]:
+        """Blocks with height > since_height, newest first, capped at limit.
+        
+        Returns (blocks, has_more). Used by GET /api/v2/blocks?since=&limit=.
+        Cap enforced at 100 per task spec.
+        """
+        cap = max(1, min(limit, 100))
+        with self._ro_lock:
+            rows = self._ro.execute(
+                "SELECT height, hash, merkleroot, ntx, time, difficulty"
+                " FROM blocks WHERE height > ? ORDER BY height DESC LIMIT ?",
+                (since_height, cap + 1)).fetchall()
+        has_more = len(rows) > cap
+        blocks = []
+        for r in rows[:cap]:
+            d = self._block_dict(r)
+            if d is not None:
+                blocks.append(d)
+        return blocks, has_more
+
+    def block_txids_paginated(self, height: int, offset: int = 0,
+                              limit: int = 100) -> Tuple[List[str], int, bool]:
+        """Paginated txids for a block. Full pagination, no truncation lie.
+        
+        Returns (txids, total_count, has_more). Cap at 500 per task spec.
+        offset is zero-based index into the block's tx list (ORDER BY idx).
+        """
+        cap = max(1, min(limit, 500))
+        with self._ro_lock:
+            total_row = self._ro.execute(
+                "SELECT COUNT(*) FROM txs WHERE height=?", (height,)
+            ).fetchone()
+            total = total_row[0] if total_row else 0
+            rows = self._ro.execute(
+                "SELECT txid FROM txs WHERE height=? ORDER BY idx"
+                " LIMIT ? OFFSET ?",
+                (height, cap, max(0, offset))).fetchall()
+        txids = [r[0] for r in rows]
+        has_more = (max(0, offset) + len(txids)) < total
+        return txids, total, has_more
+
+    def chain_stats(self, window: int = 144) -> dict:
+        """Chain statistics for /api/v2/stats/chain.
+        
+        window: number of recent blocks for difficulty/time averages.
+        Returns difficulty history (last N blocks), avg block time,
+        supply estimate from coinbase outputs.
+        """
+        with self._ro_lock:
+            tip_row = self._ro.execute(
+                "SELECT MAX(height) FROM blocks").fetchone()
+            tip = tip_row[0] if tip_row and tip_row[0] is not None else 0
+            
+            # Difficulty history (last `window` blocks, newest first)
+            diff_rows = self._ro.execute(
+                "SELECT height, difficulty, time FROM blocks"
+                " ORDER BY height DESC LIMIT ?", (window,)).fetchall()
+            
+            # Average block time from last window blocks
+            if len(diff_rows) >= 2:
+                times = [r[2] for r in diff_rows]
+                # times are newest-first; compute intervals
+                intervals = []
+                for i in range(len(times) - 1):
+                    dt = times[i] - times[i + 1]
+                    if dt > 0:
+                        intervals.append(dt)
+                avg_block_time = (sum(intervals) / len(intervals)
+                                  if intervals else None)
+            else:
+                avg_block_time = None
+            
+            # Supply estimate: sum of all coinbase outputs
+            # Coinbase txs have idx=0 in each block; their vout[0] is the
+            # subsidy. Sum all outputs where the tx is a coinbase (idx=0)
+            # and the output is vout 0 (the subsidy output).
+            supply_row = self._ro.execute(
+                "SELECT COALESCE(SUM(o.value_sats), 0)"
+                " FROM outputs o"
+                " JOIN txs t ON t.txid = o.txid"
+                " WHERE t.idx = 0 AND o.vout = 0").fetchone()
+            supply_sats = supply_row[0] if supply_row else 0
+            
+            # Current difficulty
+            current_diff = diff_rows[0][1] if diff_rows else 0.0
+            
+            difficulty_history = [
+                {"height": r[0], "difficulty": r[1], "time": r[2]}
+                for r in diff_rows
+            ]
+        
+        return {
+            "tip_height": tip,
+            "current_difficulty": current_diff,
+            "avg_block_time_s": round(avg_block_time, 2) if avg_block_time else None,
+            "supply_estimate_sats": supply_sats,
+            "difficulty_history": difficulty_history,
+            "history_window": len(difficulty_history),
+        }
+
+    def search_v2(self, query: str) -> dict:
+        """Typed search for /api/v2/search?q=.
+        
+        Returns {type, query, result} where type is one of:
+        address, tx, block, mempool_tx, unknown.
+        For blocks, includes the block data. For txs, includes confirmations.
+        """
+        q = query.strip()
+        if not q:
+            return {"type": "unknown", "query": q, "result": None}
+        
+        # Check address
+        if self.has_address(q):
+            summary = self.address_summary(q)
+            return {"type": "address", "query": q, "result": summary}
+        
+        # Check confirmed tx
+        tx_row = self.get_tx_row(q)
+        if tx_row is not None:
+            height, idx, _hex = tx_row
+            tip = self.tip_height() or 0
+            confs = max(0, tip - height + 1) if height is not None else 0
+            return {"type": "tx", "query": q,
+                    "result": {"height": height, "confirmations": confs}}
+        
+        # Check block by height
+        if q.isdigit():
+            b = self.block_by_height(int(q))
+            if b is not None:
+                return {"type": "block", "query": q, "result": b}
+        
+        # Check block by hash
+        b = self.block_by_hash(q)
+        if b is not None:
+            return {"type": "block", "query": q, "result": b}
+        
+        return {"type": "unknown", "query": q, "result": None}
+

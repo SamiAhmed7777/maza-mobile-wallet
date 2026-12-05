@@ -54,8 +54,13 @@ indexer needs.
 
 ### What this indexer is not
 
-- It is **read-only**. It serves public chain data. It does not accept
-  transactions, does not broadcast, and does not sign anything.
+- It is **not a custodian and holds no keys**. The v0 routes serve public
+  chain data only. The optional v1 routes add a **relay** (a client-signed
+  transaction handed to the daemon's `sendrawtransaction`) and per-address
+  **UTXO** reads, so a self-custodial wallet can spend without any shared
+  credential - but signing happens on the wallet's device, never here. A
+  deployment that does not want the relay simply leaves the daemon client
+  unwired: `/api/v1/broadcast` then answers `503 {"error":"relay disabled"}`.
 - It does **not** replace a full node for wallet privacy. If you run a
   wallet that talks to your own node, keep doing that; the indexer is for
   *public* queries (an explorer, a block explorer plugin, a third-party
@@ -63,6 +68,18 @@ indexer needs.
 - It does **not** validate proof of work. It trusts your daemon's chain and
   checks the block *links* (the prevhash chain) as it walks. See the "What
   this does NOT prove" section of [PROBE.md](PROBE.md).
+
+### The v1 wallet surface (optional, additive)
+
+`docs/maza-indexer/API.md` carries the contract. In short: `GET
+/api/v1/utxos/<addr>` (per-address unspent outputs), `POST /api/v1/wallet`
+(the same reads batched for a wallet's address set, one request per poll),
+`POST /api/v1/broadcast` (client-signed transaction relay), and `GET
+/api/v1/qr/<addr>` (a PNG payment QR for an address). An existing database
+builds the UTXO index once with `python3 -m maza_indexer --backfill-utxos`
+(idempotent, batched, safe while the service runs); until it completes the
+UTXO routes answer `503` rather than an empty list. v0 is unchanged.
+
 
 ## Requirements
 
@@ -439,9 +456,10 @@ keep the indexer on loopback.
 
 ## Security notes
 
-- **The service serves public chain data and nothing else.** It is
-  read-only. There is no admin API, no key, no wallet, and no signing
-  material anywhere near it.
+- **The service holds no key material and no wallet.** v0 serves public
+  chain data; v1 adds a relay for client-signed bytes and per-address UTXO
+  reads. There is no admin API, no key, no wallet and no signing material
+  anywhere near it, and a deployment can leave the relay unwired.
 - **Your node's RPC credentials live in `/etc/maza-indexer.env`, mode
   `0600`, owned by `root:root`.** systemd reads that file as root and
   injects the values into the service's environment. The service user

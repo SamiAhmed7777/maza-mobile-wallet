@@ -1,0 +1,29 @@
+LIVE PUBLIC-BACKEND VERIFICATION (deployed 2026-12-04)
+
+Deployed release: 20261204-195641 (indexer), walletbench release 20261204-195535.
+UTXO index build: 13,333,002 rows (one-time, idempotent).
+
+Node cross-check (indexer sum == node listunspent), three largest addresses:
+  MTpnukzxMst8gFYgaSroobKQyeeZtdhr7t  node 1000000000000  indexer 1000000000000  MATCH
+  MACk63xF5FrN.. (full address withheld here; see transcript)  node 81366000000  indexer 81366000000  MATCH
+  MWGZhW55rBbc..  node 63633930068  indexer 63633930068  MATCH
+
+== external verification 2026-12-04T21:46:22Z ==
+health: 200
+{"ok": true, "height": 4507598, "chain": "main", "txs_indexed": 6495688, "crawler_progress_age_s": 25.001}
+price(no token): 200
+{"price": {"usd": "0.00096295", "source": "freixlite", "pair": "MAZA_BTC", "last": "0.00000002", "quote": "BTC", "quote_
+utxos(funded): 400
+{"error": "invalid address"}
+wallet batch: 400
+{"error": "invalid address in list"}
+qr: 400 application/json 28
+relay junk: 400
+{"error": "rpc sendrawtransaction error: {'code': -22, 'message': 'TX decode failed'}"}
+== external verification 2026-12-04T21:46:37Z ==
+address: MTpnukzxMst8gFYgaSroobKQyeeZtdhr7t
+utxos(funded): 200
+{"address": "MTpnukzxMst8gFYgaSroobKQyeeZtdhr7t", "balance_sats": 1000000000000, "truncated": false, "utxos": [{"txid": "b76026cdfdf0d797a342ba5327218073bcaa8d63aa94bbaab7f35aae7287ad53", "vout": 2, "value_sats": 1000000000000, "height": 44
+wallet batch: 200
+{"height": 4507598, "addresses": {"MTpnukzxMst8gFYgaSroobKQyeeZtdhr7t": {"balance_sats": 1000000000000, "utxos": [{"txid": "b76026cdfdf0d797a342ba5327218073bcaa8d63aa94bbaab7f35aae7287ad53", "vout": 2
+qr: 200 image/png 1036

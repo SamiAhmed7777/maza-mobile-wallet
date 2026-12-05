@@ -168,10 +168,78 @@ echo | openssl s_client -connect mazatest.example.com:443 \
 
 ### 6. Point the app at it
 
-Install the APK → the Connect card's Server URL field →
-`https://mazatest.example.com` → paste the token → CONNECT. The URL field
-is free-text: any walletbench endpoint works, which is the point — the
-default baked into a build is a convenience, never a requirement.
+**Bench build** (the test harness): install the APK → the Connect card's
+Server URL field → `https://mazatest.example.com` → paste the token →
+CONNECT. The URL field is free-text: any walletbench endpoint works, which
+is the point — the default baked into a build is a convenience, never a
+requirement.
+
+**Public build** (no token): there is no Connect card. The app uses the
+saved endpoint (or its built-in default) and talks to:
+
+- `https://<host>/indexer/*` — the lean indexer: balance/history,
+  `/api/v1/utxos`, the batched `/api/v1/wallet` read, `/api/v1/qr`, and the
+  `/api/v1/broadcast` relay.
+- `https://<host>/api/price` — the display-only price feed (public, no
+  credential).
+
+So a public deployment needs BOTH pieces below.
+
+### 7. The public indexer (wallet reads + relay)
+
+The wallet cannot use the bench's watch book (it is shared and
+credential-gated); the indexer indexes the whole chain, so it serves any
+wallet's addresses without an account. Deploy it on the same host, bound to
+loopback, behind the same TLS front door:
+
+```bash
+# on the server, from the rsynced repo root
+bash deploy/maza-indexer-install.sh
+```
+
+The installer builds a release under `/opt/maza-indexer/releases/<stamp>`,
+switches `current`, and starts `maza-indexer.service` on
+`127.0.0.1:18711` (env in `/etc/maza-indexer.env`, mode 0600).
+
+**Caddy route** (inside the same vhost as the walletbench site, so the app
+sees one origin):
+
+```
+handle_path /indexer/* {
+    reverse_proxy 127.0.0.1:18711
+}
+```
+
+If the host runs the Caddy guard (see the php-pool-caddy-guard-interaction
+note in the operator skills), add the block to BOTH
+`/var/lib/caddy-guard/protected-blocks.txt` and the `.pre-guard` copy, or a
+panel regeneration will drop it.
+
+**One-time UTXO backfill** (existing database; idempotent, batched, safe
+while the service runs):
+
+```bash
+set -a; . /etc/maza-indexer.env; set +a
+cd /opt/maza-indexer/current && python3 -m maza_indexer --backfill-utxos
+```
+
+Until it finishes, the UTXO routes answer `503` (never an empty list).
+
+**Verify from an external machine:**
+
+```bash
+curl -s https://<host>/indexer/health                      # {"ok":true,...}
+curl -s https://<host>/indexer/api/v1/utxos/<address>      # balance + utxos
+curl -s -o /tmp/qr.png -w '%{http_code}\n' \
+     https://<host>/indexer/api/v1/qr/<address>            # 200, PNG
+curl -s -X POST https://<host>/indexer/api/v1/broadcast \
+     -H 'Content-Type: application/json' -d '{"hex":"00"}' # 400 (relay wired)
+```
+
+A `503 {"error":"relay disabled"}` on broadcast means the deployment left
+the daemon client unwired (a read-only mirror); a `404` on `/indexer/health`
+means the Caddy route is missing.
+
 
 ## Dismantling (the mazatest test endpoint)
 

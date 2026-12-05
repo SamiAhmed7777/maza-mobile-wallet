@@ -1,0 +1,1327 @@
+FATAL: no password on stdin
+.FATAL: inconsistent config sources: {'/root/.hermes/cache/scratch/tmpx7pajb7i/cfg0': 'install', '/root/.hermes/cache/scratch/tmpx7pajb7i/cfg1': 'install', '/root/.hermes/cache/scratch/tmpx7pajb7i/cfg2': 'rotate'}
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:131: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpx7pajb7i/cfg0' mode='r' encoding='utf-8'>
+  self.assertEqual(open(paths[0], encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..FATAL: caddy reload failed — restoring all files
+reload failed
+
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:158: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpvx1wlvza/cfg0' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:158: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpvx1wlvza/cfg1' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:158: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpvx1wlvza/cfg2' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.FATAL: /root/.hermes/cache/scratch/tmp4h0cv128/cfg0: 0 hash lines inside the /apk route block (expected exactly 1 for rotate)
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:140: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmp4h0cv128/cfg0' mode='r' encoding='utf-8'>
+  self.assertEqual(open(paths[0], encoding="utf-8").read(), broken)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.FATAL: caddy hash-password (stdin) failed — NOT falling back to --plaintext (password must never appear in argv)
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:169: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpmeth0q2n/cfg0' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:169: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpmeth0q2n/cfg1' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:169: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpmeth0q2n/cfg2' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./root/maza-mobile-wallet/tests/test_apk_route_install.py:101: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmphku528jh/cfg0' mode='r' encoding='utf-8'>
+  body = open(paths[0], encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:107: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmphku528jh/cfg1' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), body)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:107: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmphku528jh/cfg2' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), body)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./root/maza-mobile-wallet/tests/test_apk_route_install.py:112: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmp4fvfmo53/cfg0' mode='r' encoding='utf-8'>
+  before = open(paths[0], encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:116: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmp4fvfmo53/cfg0' mode='r' encoding='utf-8'>
+  after = open(paths[0], encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.FATAL: caddy validate failed — restoring all files
+syntax error near line 9
+
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:149: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpi10adgi6/cfg0' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:149: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpi10adgi6/cfg1' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_apk_route_install.py:149: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpi10adgi6/cfg2' mode='r' encoding='utf-8'>
+  self.assertEqual(open(p, encoding="utf-8").read(), PLAIN_VHOST)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..........................sss..s....................................../root/maza-mobile-wallet/tests/test_explorer_proof_wiring.py:199: ResourceWarning: unclosed file <_io.BufferedReader name='/root/maza-mobile-wallet/android/res/values/strings.xml'>
+  raw = open(STRINGS, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............................................................................./root/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/tempfile.py:538: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 429 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 429 -
+API "GET /health HTTP/1.1" 429 -
+API "GET /health HTTP/1.1" 429 -
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "GET /health HTTP/1.0" 200 -
+API "HEAD /health HTTP/1.0" 200 -
+.API "HEAD /api/v0/unknown HTTP/1.0" 404 -
+.API "OPTIONS /health HTTP/1.1" 405 -
+API "PATCH /health HTTP/1.1" 405 -
+.API "POST /health HTTP/1.1" 405 -
+API "PUT /health HTTP/1.1" 405 -
+API "DELETE /health HTTP/1.1" 405 -
+.API "TRACE /health HTTP/1.0" 405 -
+API "FOO /health HTTP/1.0" 405 -
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "GET /health HTTP/1.1" 413 -
+API "GET /health HTTP/1.1" 200 -
+.API "HEAD /health HTTP/1.0" 413 -
+.API "GET /health HTTP/1.1" 413 -
+.API "GET /health HTTP/1.1" 413 -
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "GET /health HTTP/1.1" 413 -
+.API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 429 -
+API "GET /health HTTP/1.1" 429 -
+.Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/maza_indexer/api.py", line 249, in handle
+    return self.route(method, path, body)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/root/maza-mobile-wallet/maza_indexer/api.py", line 287, in route
+    return self.stats()
+           ~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/maza_indexer/api.py", line 509, in stats
+    counts = self.store.counts()
+  File "/root/maza-mobile-wallet/tests/test_maza_indexer_api.py", line 266, in boom
+    raise RuntimeError(f"boom {name}")
+RuntimeError: boom counts
+API "GET /api/v0/stats HTTP/1.1" 500 -
+Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/maza_indexer/api.py", line 249, in handle
+    return self.route(method, path, body)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/root/maza-mobile-wallet/maza_indexer/api.py", line 265, in route
+    return self.health()
+           ~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/maza_indexer/api.py", line 291, in health
+    tip = self.store.tip_height()
+  File "/root/maza-mobile-wallet/tests/test_maza_indexer_api.py", line 266, in boom
+    raise RuntimeError(f"boom {name}")
+RuntimeError: boom tip_height
+API "GET /health HTTP/1.1" 500 -
+.API "GET /api/v0/address/MNopeNopeNopeNopeNotHereX HTTP/1.1" 404 -
+.API "GET /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+.API "GET /api/v0/block/3 HTTP/1.1" 200 -
+API "GET /api/v0/block/4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 HTTP/1.1" 200 -
+API "GET /api/v0/block/999999 HTTP/1.1" 404 -
+.API "GET /api/v0/block/12 HTTP/1.1" 200 -
+.API "GET /health HTTP/1.1" 200 -
+.API "POST /health HTTP/1.1" 405 -
+.API "GET /api/v0/proof/3/5425ccff71bee9a3ad22fe6e0a9552ab7cc7572d07be43fef0bd3ab5e397a16a HTTP/1.1" 200 -
+API "GET /api/v0/proof/3/5ccf966a6bd9505b23bc865af9f4239001e407f243104b3da3388940d5a43aa5 HTTP/1.1" 404 -
+API "GET /api/v0/proof/999/5425ccff71bee9a3ad22fe6e0a9552ab7cc7572d07be43fef0bd3ab5e397a16a HTTP/1.1" 404 -
+.API "GET /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /api/v0/search?q=e8dc444fd64ba6a7ac9739d79ef826da6721a00b5c756862f564f56c26864d77 HTTP/1.1" 200 -
+API "GET /api/v0/search?q=5 HTTP/1.1" 200 -
+API "GET /api/v0/search?q=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 HTTP/1.1" 200 -
+API "GET /api/v0/search?q=zzz-not-here HTTP/1.1" 200 -
+.API "GET /api/v0/stats HTTP/1.1" 200 -
+.API "GET /api/v0/tx/abababababababababababababababababababababababababababababababab HTTP/1.1" 404 -
+.API "GET /api/v0/tx/5425ccff71bee9a3ad22fe6e0a9552ab7cc7572d07be43fef0bd3ab5e397a16a HTTP/1.1" 200 -
+API "GET /api/v0/tx/1be9556798d52e2f808563ab5e5f3dd52ebafb638b96cf22fc07fef940639abf HTTP/1.1" 200 -
+.API "GET /api/v0/unknown HTTP/1.1" 404 -
+..INGEST height=0 hash=d367d5e5ea3473e3c49a9fb99ce92ef18936c5b8a9bcfe11ebac17de50186be3 txs=1
+.INGEST height=0 hash=d367d5e5ea3473e3c49a9fb99ce92ef18936c5b8a9bcfe11ebac17de50186be3 txs=1
+INGEST height=1 hash=9f8e0331b98000c05afb0af0b63f9ccf8f3adfa2962e712d1f82163dcae67037 txs=1
+.INGEST height=0 hash=d367d5e5ea3473e3c49a9fb99ce92ef18936c5b8a9bcfe11ebac17de50186be3 txs=1
+INGEST height=1 hash=9f8e0331b98000c05afb0af0b63f9ccf8f3adfa2962e712d1f82163dcae67037 txs=1
+.INGEST height=0 hash=d367d5e5ea3473e3c49a9fb99ce92ef18936c5b8a9bcfe11ebac17de50186be3 txs=1
+INGEST height=1 hash=9f8e0331b98000c05afb0af0b63f9ccf8f3adfa2962e712d1f82163dcae67037 txs=1
+..............INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+......RPC-PAUSE batch[3]: rpc batch[24] error: {'code': -28, 'message': 'Loading blocks...'}; retry in 5s
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+/root/maza-mobile-wallet/tests/test_maza_indexer_core.py:418: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmpy0fqh0t9/cursor.json' mode='r' encoding='UTF-8'>
+  saved = json.loads(open(cur_path).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+...INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+./root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90055d0>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90054e0>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90066b0>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90067a0>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90056c0>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006890>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006a70>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006b60>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006c50>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006d40>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006e30>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006f20>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007010>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007100>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006980>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:295: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90071f0>
+  norm.append({
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+......INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.............INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "GET /health HTTP/1.1" 200 -
+.API "GET /api/v0/stats HTTP/1.1" 200 -
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.............INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API code 400, message Bad request version ('all')
+API " ÿ ÿ garbage not http at all" 400 -
+API "GET /health HTTP/1.1" 200 -
+.API "GET /api/v0/stats HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+.API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+.API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+..INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "GET /health HTTP/1.1" 200 -
+.API "GET /health HTTP/1.1" 200 -
+...RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 5s
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+.RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 5s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 10s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 20s
+..INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+..INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+..INGEST height=0 hash=4239550aa1efc3cb83757c319030587aeec02c4606660ffca3ab39b77b695c8f txs=1
+INGEST height=1 hash=627eb3fc11115ac8c5f6c9fd590f2ea76f9c9795f22b9877d839ea5c78679af9 txs=1
+INGEST height=2 hash=de13ade474501fd1ea1131de40eb6add3b72955ce6747cff02b8e3ec32228dc2 txs=2
+.INGEST height=0 hash=4239550aa1efc3cb83757c319030587aeec02c4606660ffca3ab39b77b695c8f txs=1
+INGEST height=1 hash=627eb3fc11115ac8c5f6c9fd590f2ea76f9c9795f22b9877d839ea5c78679af9 txs=1
+INGEST height=2 hash=de13ade474501fd1ea1131de40eb6add3b72955ce6747cff02b8e3ec32228dc2 txs=2
+.INGEST height=0 hash=4239550aa1efc3cb83757c319030587aeec02c4606660ffca3ab39b77b695c8f txs=1
+INGEST height=1 hash=627eb3fc11115ac8c5f6c9fd590f2ea76f9c9795f22b9877d839ea5c78679af9 txs=1
+INGEST height=2 hash=de13ade474501fd1ea1131de40eb6add3b72955ce6747cff02b8e3ec32228dc2 txs=2
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+./root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90071f0>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9006980>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90058a0>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9005300>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90076a0>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a90075b0>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007880>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007970>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007c40>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007d30>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007e20>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/maza_indexer/store.py:377: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007f10>
+  c.execute(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.......INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+INGEST height=12 hash=df16767e63c748cd66c0c24a62f8e4324230e2055513bca94aad4dbfca81ea59 txs=1
+.INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+..INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+..INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+.API "GET /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /health HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /health HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/stats HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/stats HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/stats HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/address/MM1cz3X63GX4hqMPaTHgCGQDykCj5qD2sv HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/block/5 HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/block/5 HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/block/5 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "HEAD /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+API "GET /health HTTP/1.1" 200 -
+API "OPTIONS /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "POST /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PUT /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "DELETE /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "PATCH /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "TRACE /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+API "FOO /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 405 -
+API "GET /health HTTP/1.1" 200 -
+.API "GET /health HTTP/1.1" 200 -
+API "GET /api/v0/stats HTTP/1.1" 200 -
+API "GET /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+API "GET /api/v0/block/5 HTTP/1.1" 200 -
+.API "GET /api/v0/stats HTTP/1.1" 200 -
+API "GET /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /api/v0/tx/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+API "GET /api/v0/block/5 HTTP/1.1" 200 -
+.API "GET /api/v0/search?q=MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+API "GET /api/v0/proof/1/644606eaf1afd08124a2ae989a9645b93d01d5b26951dbfabf39d76a84e65eeb HTTP/1.1" 200 -
+.RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 5s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 10s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 20s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 40s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 60s
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+.RPC-PAUSE batch[2]: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 5s
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+RPC-PAUSE batch[2]: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 5s
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+.RPC-PAUSE batch[3]: rpc getblock transport error after 3 attempts: [Errno 111] Connection refused; retry in 5s
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+.RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 5s
+RPC-PAUSE getblockchaininfo: rpc getblockchaininfo error: {'code': -28, 'message': 'Loading wallet...'}; retry in 10s
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+................./root/maza-mobile-wallet/tests/test_maza_indexer_core.py:250: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007f10>
+  "tx": [dict(t, vin=rpc_vins_of(t_src))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_maza_indexer_core.py:250: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007e20>
+  "tx": [dict(t, vin=rpc_vins_of(t_src))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_maza_indexer_core.py:250: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007d30>
+  "tx": [dict(t, vin=rpc_vins_of(t_src))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_maza_indexer_core.py:250: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007c40>
+  "tx": [dict(t, vin=rpc_vins_of(t_src))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_maza_indexer_core.py:250: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007970>
+  "tx": [dict(t, vin=rpc_vins_of(t_src))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_maza_indexer_core.py:250: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x73c5a9007880>
+  "tx": [dict(t, vin=rpc_vins_of(t_src))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+......INGEST height=0 hash=877efcbcc8eda1877ea1e63dc629f2113d310459e0744e67016aedcffbd60e64 txs=1
+INGEST height=1 hash=5eecdef8f3f7f17664b1d1abd8d940e2c16ceeaaad4f55aa66c868895b09562b txs=2
+INGEST height=2 hash=56d0b3c1ca4716703db006d1192772cfd376be077fd93c848cbf463cabb9cc77 txs=1
+INGEST height=3 hash=4d0884bfae529cf9f23220f2fd0ccb22e0cc086bc53ce6766b5e92e6bdc7bac3 txs=1
+INGEST height=4 hash=36c29219ea56a32390bb10d948efb25939e2e9799fe83dc8d925a5f383dbe72f txs=1
+INGEST height=5 hash=7b0b1443b83f98cda5e42ae5674c703d52cadbfc26a024c1c16a17808e830184 txs=1
+INGEST height=6 hash=975b5638676b407b0ec62bbdb11fa900f2eab0fc2019ad53a62f298d833e3c00 txs=1
+INGEST height=7 hash=1613e65cdbbed13737d511212c7b50d4e49b34120637fe3ac8e783aa08fe4829 txs=1
+INGEST height=8 hash=b10f33d10c274eb93dd826b0d2070fe1959b667f24a10f8245b71f2f043854dd txs=1
+INGEST height=9 hash=fa88b99b24ce36904a7b54de191410aab6a89d17ed0239986e3f0a24e176038a txs=1
+INGEST height=10 hash=f37dcc8aec2740cc5371c5f57a9d7adcf8ccead00d6815884b848cec1ce7d115 txs=1
+INGEST height=11 hash=445d02624beb4ba3f34a388b744c78978005516b48b05c59c7c4e2ef36b6e6d1 txs=1
+API "POST /api/v1/broadcast HTTP/1.1" 400 -
+.API "POST /api/v1/broadcast HTTP/1.1" 400 -
+API "POST /api/v1/broadcast HTTP/1.1" 400 -
+API "POST /api/v1/broadcast HTTP/1.1" 413 -
+.API "POST /api/v1/broadcast HTTP/1.1" 200 -
+.API "POST /api/v1/broadcast HTTP/1.1" 503 -
+.API "POST /api/v1/broadcast HTTP/1.1" 413 -
+.API "POST /api/v0/address/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 405 -
+.API "GET /api/v1/qr/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+.API "GET /api/v1/qr/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2?amount=1.5 HTTP/1.1" 200 -
+API "GET /api/v1/qr/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2?amount=1.123456789 HTTP/1.1" 400 -
+API "GET /api/v1/qr/not-an-address HTTP/1.1" 400 -
+.API "GET /api/v1/utxos/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 200 -
+.API "GET /api/v1/utxos/not-an-address HTTP/1.1" 400 -
+.API "GET /api/v1/utxos/MRqvNmNU2Fr6i7zcrEyBV99NFRbuFJVnT2 HTTP/1.1" 503 -
+.API "GET /api/v1/utxos/M8Qx5VRFX1YbwuMSTpHAHuHtKKiqmQLvXa HTTP/1.1" 200 -
+.API "POST /api/v1/wallet HTTP/1.1" 200 -
+.API "POST /api/v1/wallet HTTP/1.1" 503 -
+.API "POST /api/v1/wallet HTTP/1.1" 400 -
+API "POST /api/v1/wallet HTTP/1.1" 400 -
+API "POST /api/v1/wallet HTTP/1.1" 400 -
+API "POST /api/v1/wallet HTTP/1.1" 400 -
+API "POST /api/v1/wallet HTTP/1.1" 400 -
+API "POST /api/v1/wallet HTTP/1.1" 400 -
+.............................................................................................................................................PRICE_REFRESH seq=1 exchange=ok cmc=ok mode=web source=freixlite stale=0
+...........PRICE_REFRESH refresher skipped reason=testnet
+maza wallet bench on 127.0.0.1:18701 account=mobile-play cap=50.0 fee=0.0001
+maza wallet bench on 127.0.0.1:18701 account=mobile-play cap=50.0 fee=0.0001
+................................................................................/root/maza-mobile-wallet/tests/test_scan_close_wiring.py:198: ResourceWarning: unclosed file <_io.BufferedReader name='/root/maza-mobile-wallet/android/src/com/mazawallet/MainActivity.java'>
+  raw = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_scan_close_wiring.py:198: ResourceWarning: unclosed file <_io.BufferedReader name='/root/maza-mobile-wallet/android/src/com/mazawallet/crypto/ScanFlowPolicy.java'>
+  raw = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_scan_close_wiring.py:198: ResourceWarning: unclosed file <_io.BufferedReader name='/root/maza-mobile-wallet/tests/test_scan_close_wiring.py'>
+  raw = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............../root/maza-mobile-wallet/tests/test_scan_origin_contract.py:109: ResourceWarning: unclosed file <_io.BufferedReader name='/root/maza-mobile-wallet/android/vendor/zxing-core-3.5.3.jar'>
+  data = open(JAR, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............
+WCAG 2.1 contrast table -- MAZA wallet palettes (S-3 dark/light)
+thresholds: 4.5:1 normal text (< 24sp, or bold < 19sp); 3.0:1 large text / UI component
+source A rows = both colours owned by this lane, hard-asserted
+source B rows = ink hardcoded in another lane's file: recorded, not asserted, reported as integration blocker when red
+
+pairing                                                    palette fg        bg            ratio    min  verdict    derived from
+------------------------------------------------------------------------------------------------------------------------------------
+header title 'MAZA Wallet'                                 dark   FFFFFF    141414      18.42:1    3.0  PASS       A: addHeader(), 22sp bold, every tab + lock cover
+header title 'MAZA Wallet'                                 light  1A1A1A    FAFAFA      16.67:1    3.0  PASS       A: addHeader(), 22sp bold, every tab + lock cover
+balance value                                              dark   FFFFFF    141414      18.42:1    3.0  PASS       A: BALANCE tab balanceTv, 36sp bold
+balance value                                              light  1A1A1A    FAFAFA      16.67:1    3.0  PASS       A: BALANCE tab balanceTv, 36sp bold
+account / fee / last-sync line                             dark   B3B3B3    141414       8.79:1    4.5  PASS       A: accountTv + lastSyncTv, 12-13sp muted
+account / fee / last-sync line                             light  4A4A4A    FAFAFA       8.49:1    4.5  PASS       A: accountTv + lastSyncTv, 12-13sp muted
+section heading (RECEIVE/SEND/HISTORY/SECURITY)            dark   F0A000    141414       8.54:1    4.5  PASS       A: 13sp bold amber section labels
+section heading (RECEIVE/SEND/HISTORY/SECURITY)            light  8A5A00    FAFAFA       5.68:1    4.5  PASS       A: 13sp bold amber section labels
+card primary text                                          dark   FFFFFF    1E1E1E      16.67:1    4.5  PASS       A: card() body text
+card primary text                                          light  1A1A1A    FFFFFF      17.40:1    4.5  PASS       A: card() body text
+card secondary text                                        dark   B3B3B3    1E1E1E       7.95:1    4.5  PASS       A: card() muted lines (fee hint, notes)
+card secondary text                                        light  4A4A4A    FFFFFF       8.86:1    4.5  PASS       A: card() muted lines (fee hint, notes)
+card section label                                         dark   F0A000    1E1E1E       7.73:1    4.5  PASS       A: BALANCE / RECEIVE ADDRESS / SECURITY captions
+card section label                                         light  8A5A00    FFFFFF       5.93:1    4.5  PASS       A: BALANCE / RECEIVE ADDRESS / SECURITY captions
+self-custody balance                                       dark   FFFFFF    1E1E1E      16.67:1    3.0  PASS       A: SelfCustody balanceTv, 28sp bold on card
+self-custody balance                                       light  1A1A1A    FFFFFF      17.40:1    3.0  PASS       A: SelfCustody balanceTv, 28sp bold on card
+error line on screen                                       dark   FF6B6B    141414       6.64:1    4.5  PASS       A: connect / QR error text outside a card
+error line on screen                                       light  B3261E    FAFAFA       6.26:1    4.5  PASS       A: connect / QR error text outside a card
+error line in card                                         dark   FF6B6B    1E1E1E       6.01:1    4.5  PASS       A: PIN + send error text inside a card
+error line in card                                         light  B3261E    FFFFFF       6.54:1    4.5  PASS       A: PIN + send error text inside a card
+outgoing amount in tx row                                  dark   FF6B6B    1E1E1E       6.01:1    4.5  PASS       A: txRow sent amount, 15sp bold
+outgoing amount in tx row                                  light  B3261E    FFFFFF       6.54:1    4.5  PASS       A: txRow sent amount, 15sp bold
+incoming amount in tx row                                  dark   6FD66F    1E1E1E       9.15:1    4.5  PASS       A: txRow received amount, 15sp bold
+incoming amount in tx row                                  light  1B6B2E    FFFFFF       6.58:1    4.5  PASS       A: txRow received amount, 15sp bold
+unconfirmed badge                                          dark   F0A000    1E1E1E       7.73:1    4.5  PASS       A: txRow 'unconfirmed', 12sp amber
+unconfirmed badge                                          light  8A5A00    FFFFFF       5.93:1    4.5  PASS       A: txRow 'unconfirmed', 12sp amber
+lock cover heading                                         dark   FFFFFF    141414      18.42:1    3.0  PASS       A: lockOverlay 'Wallet locked', 22sp bold
+lock cover heading                                         light  1A1A1A    FAFAFA      16.67:1    3.0  PASS       A: lockOverlay 'Wallet locked', 22sp bold
+unselected tab label                                       dark   B3B3B3    1A1A1A       8.30:1    4.5  PASS       A: bottom tab bar, 12sp muted
+unselected tab label                                       light  4A4A4A    EFEFEF       7.71:1    4.5  PASS       A: bottom tab bar, 12sp muted
+selected tab label                                         dark   F0A000    1A1A1A       8.07:1    4.5  PASS       A: bottom tab bar, 12sp bold amber
+selected tab label                                         light  8A5A00    EFEFEF       5.15:1    4.5  PASS       A: bottom tab bar, 12sp bold amber
+button label                                               dark   FFFFFF    1E1E1E      16.67:1    4.5  PASS       A: theme text color on colorButtonNormal fill (platform draws the label from the same Material text family; the fill is ours)
+button label                                               light  1A1A1A    FFFFFF      17.40:1    4.5  PASS       A: theme text color on colorButtonNormal fill (platform draws the label from the same Material text family; the fill is ours)
+dialog body text                                           dark   FFFFFF    1E1E1E      16.67:1    4.5  PASS       A: AlertDialog body (PIN prompts) via Theme.MazaWallet.*.Dialog
+dialog body text                                           light  1A1A1A    FFFFFF      17.40:1    4.5  PASS       A: AlertDialog body (PIN prompts) via Theme.MazaWallet.*.Dialog
+dialog hint text                                           dark   B3B3B3    1E1E1E       7.95:1    4.5  PASS       A: dialog EditText hint color
+dialog hint text                                           light  4A4A4A    FFFFFF       8.86:1    4.5  PASS       A: dialog EditText hint color
+dialog accent action                                       dark   F0A000    1E1E1E       7.73:1    4.5  PASS       A: dialog positive/negative button accent
+dialog accent action                                       light  8A5A00    FFFFFF       5.93:1    4.5  PASS       A: dialog positive/negative button accent
+hairline divider                                           dark   2E2E2E    141414       1.36:1      -  DECORATIVE A: separator, WCAG 1.4.11 exempt
+hairline divider                                           light  D0D0D0    FAFAFA       1.48:1      -  DECORATIVE A: separator, WCAG 1.4.11 exempt
+hairline divider on card                                   dark   2E2E2E    1E1E1E       1.23:1      -  DECORATIVE A: separator, WCAG 1.4.11 exempt
+hairline divider on card                                   light  D0D0D0    FFFFFF       1.54:1      -  DECORATIVE A: separator, WCAG 1.4.11 exempt
+------------------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------------------
+rows: 40 asserted (source A, both palettes), 0 recorded (source B, both palettes), 4 decorative
+source B failures: 0 of 0 recorded pairs (each is an integration blocker, not a green result)
+
+...........................................................................................Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 35113)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+................BOOK_RECONCILE seq=1 added=1 status=200
+.Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 181, in _persist_state_file
+    os.fsync(dir_fd)
+    ~~~~~~~~^^^^^^^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 1175, in fsync_dir_fails
+    raise OSError("dirsync gone")
+OSError: dirsync gone
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 670, in _book_reconcile
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 206, in _persist_state_locked
+    _persist_state_file(path)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 185, in _persist_state_file
+    raise StatePersistError(
+        f"persist failed (committed; durability sync pending): {exc}",
+        committed=True) from exc
+walletbench.api.StatePersistError: persist failed (committed; durability sync pending): dirsync gone
+/root/maza-mobile-wallet/tests/test_walletbench.py:1206: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmp3qetm1rk.json' mode='r' encoding='UTF-8'>
+  on_disk = json.load(open(state_file))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_walletbench.py:1219: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 37453)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./root/maza-mobile-wallet/tests/test_walletbench.py:970: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 34345)>
+  self.server, self.base = make_server(LyingChain())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+BOOK_RECONCILE seq=3 added=0 status=502
+.BOOK_RECONCILE seq=4 added=1 status=200
+BOOK_RECONCILE seq=5 added=0 status=200
+./root/maza-mobile-wallet/tests/test_walletbench.py:1043: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 33799)>
+  self.server, self.base = make_server(racing)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+BOOK_RECONCILE seq=6 added=0 status=200
+.BOOK_RECONCILE seq=7 added=1 status=200
+.BOOK_RECONCILE seq=8 added=0 status=200
+.Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 670, in _book_reconcile
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 986, in broken
+    raise OSError("disk gone")
+OSError: disk gone
+BOOK_RECONCILE seq=10 added=1 status=200
+.BOOK_RECONCILE seq=11 added=1 status=200
+/root/maza-mobile-wallet/tests/test_walletbench.py:873: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41591)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.BOOK_RECONCILE seq=12 added=0 status=400
+BOOK_RECONCILE seq=13 added=0 status=400
+BOOK_RECONCILE seq=14 added=0 status=400
+BOOK_RECONCILE seq=15 added=0 status=400
+BOOK_RECONCILE seq=16 added=0 status=400
+BOOK_RECONCILE seq=17 added=0 status=400
+BOOK_RECONCILE seq=18 added=0 status=400
+.BOOK_RECONCILE seq=19 added=0 status=401
+.WATCH_IMPORT seq=1 imported=1 status=200
+BOOK_RECONCILE seq=20 added=0 status=200
+.BOOK_RECONCILE seq=21 added=0 status=502
+..............Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 35649)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......BOOK_RECONCILE seq=22 added=1 status=200
+Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 181, in _persist_state_file
+    os.fsync(dir_fd)
+    ~~~~~~~~^^^^^^^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 1175, in fsync_dir_fails
+    raise OSError("dirsync gone")
+OSError: dirsync gone
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 459, in _watch_import
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 206, in _persist_state_locked
+    _persist_state_file(path)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 185, in _persist_state_file
+    raise StatePersistError(
+        f"persist failed (committed; durability sync pending): {exc}",
+        committed=True) from exc
+walletbench.api.StatePersistError: persist failed (committed; durability sync pending): dirsync gone
+/root/maza-mobile-wallet/tests/test_walletbench.py:1255: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmp2a4_pwem.json' mode='r' encoding='UTF-8'>
+  on_disk = json.load(open(state_file))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/root/maza-mobile-wallet/tests/test_walletbench.py:1263: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41837)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.BOOK_RECONCILE seq=23 added=1 status=200
+Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 459, in _watch_import
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 1133, in broken
+    raise OSError("disk gone")
+OSError: disk gone
+WATCH_IMPORT seq=4 imported=1 status=200
+./root/maza-mobile-wallet/tests/test_walletbench.py:1087: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 34131)>
+  self.server, self.base = make_server(pausing)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+BOOK_RECONCILE seq=24 added=1 status=200
+WATCH_IMPORT seq=5 imported=1 status=200
+..............WATCH_IMPORT seq=6 imported=1 status=200
+.....BOOK_RECONCILE seq=25 added=1 status=200
+.BOOK_RECONCILE seq=26 added=0 status=200
+..............Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+...../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41209)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..........WATCH_IMPORT seq=7 imported=2 status=200
+.WATCH_IMPORT seq=8 imported=0 status=400
+./root/maza-mobile-wallet/tests/test_walletbench.py:793: ResourceWarning: unclosed file <_io.TextIOWrapper name='/root/.hermes/cache/scratch/tmp_ttelwcp.json' mode='r' encoding='UTF-8'>
+  on_disk = json.load(open(path))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..WATCH_IMPORT seq=9 imported=1 status=200
+.WATCH_IMPORT seq=10 imported=1 status=200
+.WATCH_IMPORT seq=11 imported=1 status=200
+...WATCH_IMPORT seq=12 imported=1 status=200
+....WATCH_IMPORT seq=13 imported=1 status=200
+.WATCH_IMPORT seq=14 imported=1 status=200
+.WATCH_IMPORT seq=15 imported=1 status=200
+.WATCH_IMPORT seq=16 imported=1 status=200
+.WATCH_IMPORT seq=17 imported=1 status=200
+..WATCH_IMPORT seq=18 imported=1 status=200
+.WATCH_IMPORT seq=19 imported=1 status=200
+..WATCH_IMPORT seq=20 imported=1 status=200
+.WATCH_IMPORT seq=21 imported=1 status=200
+.WATCH_IMPORT seq=22 imported=1 status=200
+.WATCH_IMPORT seq=23 imported=1 status=200
+.....WATCH_IMPORT seq=24 imported=1 status=200
+.WATCH_IMPORT seq=25 imported=1 status=200
+..............Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 39125)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....WATCH_IMPORT seq=26 imported=1 status=200
+.WATCH_IMPORT seq=27 imported=1 status=200
+............................Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 42925)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.................WATCH_IMPORT seq=28 imported=1 status=200
+..................Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41149)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......WATCH_IMPORT seq=29 imported=2 status=200
+/root/maza-mobile-wallet/tests/test_walletbench.py:609: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 44883)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.WATCH_IMPORT seq=30 imported=1 status=200
+.WATCH_IMPORT seq=31 imported=2 status=200
+WATCH_IMPORT seq=32 imported=1 status=200
+.WATCH_IMPORT seq=33 imported=0 status=400
+WATCH_IMPORT seq=34 imported=0 status=400
+WATCH_IMPORT seq=35 imported=0 status=400
+WATCH_IMPORT seq=36 imported=0 status=400
+WATCH_IMPORT seq=37 imported=0 status=400
+.WATCH_IMPORT seq=38 imported=0 status=401
+..WATCH_IMPORT seq=39 imported=1 status=200
+..........................Traceback (most recent call last):
+  File "/root/maza-mobile-wallet/walletbench/api.py", line 369, in _remember_txid
+    _persist_state_locked()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/root/maza-mobile-wallet/tests/test_walletbench.py", line 346, in flaky
+    raise OSError("disk gone")  # the post-broadcast record call
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: disk gone
+.../root/maza-mobile-wallet/tests/test_walletbench.py:294: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 35145)>
+  self.server, self.base = make_server(self.chain)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+........
+----------------------------------------------------------------------
+Ran 971 tests in 209.709s
+
+OK (skipped=4)

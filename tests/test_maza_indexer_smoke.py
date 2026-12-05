@@ -128,7 +128,7 @@ class TestRouteMethodMatrix(unittest.TestCase):
                 if method == "HEAD":
                     self.assertEqual(body, b"", "HEAD must be bodyless")
                 if status == 405:
-                    self.assertEqual(headers.get("Allow"), "GET, HEAD",
+                    self.assertEqual(headers.get("Allow"), "GET, HEAD, POST",
                                      f"{method} {base}: missing Allow")
                 # server must survive every request
                 st, b2, _ = self._request("/health", "GET")

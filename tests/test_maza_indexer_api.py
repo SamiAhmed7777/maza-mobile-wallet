@@ -512,7 +512,7 @@ class Test5bF2(unittest.TestCase):
         for method in ("OPTIONS", "PATCH"):
             status, headers, body = self._request(method, "/health")
             self.assertEqual(status, 405, method)
-            self.assertEqual(headers.get("allow"), "GET, HEAD", method)
+            self.assertEqual(headers.get("allow"), "GET, HEAD, POST", method)
             self.assertIn("error", json.loads(body.decode()), method)
             self.assertNotIn("<html", body.decode().lower(), method)
 
@@ -520,7 +520,7 @@ class Test5bF2(unittest.TestCase):
         for method in ("POST", "PUT", "DELETE"):
             status, headers, body = self._request(method, "/health")
             self.assertEqual(status, 405, method)
-            self.assertEqual(headers.get("allow"), "GET, HEAD", method)
+            self.assertEqual(headers.get("allow"), "GET, HEAD, POST", method)
             self.assertIn("error", json.loads(body.decode()), method)
             self.assertNotIn("<html", body.decode().lower(), method)
 
@@ -534,7 +534,7 @@ class Test5bF2(unittest.TestCase):
             status_line, _, body = raw.partition(b"\r\n\r\n")
             self.assertTrue(status_line.startswith(b"HTTP/1.0 405"), verb)
             self.assertEqual(self._header(status_line, "Allow"),
-                             b"GET, HEAD", verb)
+                             b"GET, HEAD, POST", verb)
             self.assertIn("error", json.loads(body.decode()), verb)
             self.assertNotIn("<html", body.decode().lower(), verb)
 

@@ -23,6 +23,7 @@
         android:targetSdkVersion="34" />
 
     <application
+        android:name=".MazaApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="MAZA Wallet"
@@ -43,6 +44,10 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+        <activity
+            android:name=".CrashHandler$CrashActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity
             android:name=".ExplorerActivity"
             android:exported="false"

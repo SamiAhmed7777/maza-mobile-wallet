@@ -40,14 +40,23 @@ public final class SeedCryptAes {
         return new SecretKeySpec(raw32, ALG);
     }
 
-    /** Encrypt plaintext -> [IV][ciphertext+tag]. Fresh random IV each call. */
+    /** Encrypt plaintext -> [IV][ciphertext+tag]. Fresh random IV each call.
+     *
+     *  <p>The IV is NOT supplied by the caller: AndroidKeyStore keys are
+     *  created with randomized encryption required, and init() with an
+     *  explicit GCMParameterSpec throws InvalidAlgorithmParameterException
+     *  ("IV not permitted"). Initialising without parameters lets the
+     *  provider (keystore or SunJCE) pick a fresh random IV, which we read
+     *  back and store in the envelope. */
     public static byte[] encrypt(SecretKey key, byte[] plaintext) {
         requireAes(key);
         try {
-            byte[] iv = new byte[IV_LEN];
-            RNG.nextBytes(iv);
             Cipher c = Cipher.getInstance(TRANSFORM);
-            c.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
+            c.init(Cipher.ENCRYPT_MODE, key);
+            byte[] iv = c.getIV();
+            if (iv == null || iv.length != IV_LEN) {
+                throw new IllegalStateException("provider returned no usable IV");
+            }
             byte[] ct = c.doFinal(plaintext == null ? new byte[0] : plaintext);
             byte[] out = new byte[IV_LEN + ct.length];
             System.arraycopy(iv, 0, out, 0, IV_LEN);

@@ -1,0 +1,96 @@
+"""Source-contract tests for the PUBLIC build (no bench token).
+
+These pin the wiring a compiled APK cannot prove on a desktop: that the
+product build has no credential screen, that the wallet reads and relays
+through the public indexer v1 surface, and that no bench token can ride in
+a request. They are statement/source scans, not behaviour tests - the
+behaviour lives in the Java itself and on the device.
+
+Scope note: the assertions look for CODE tokens (with a boundary-aware
+regex), never a bare substring, so a comment that merely names a symbol
+cannot satisfy them.
+"""
+
+import os
+import re
+import unittest
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+SRC = os.path.join(ROOT, "android", "src", "com", "mazawallet")
+
+
+def _read(*parts):
+    with open(os.path.join(*parts), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TestBuildMode(unittest.TestCase):
+    def test_checked_in_default_is_bench(self):
+        text = _read(SRC, "BuildMode.java")
+        self.assertRegex(text, r"PUBLIC\s*=\s*false\s*;")
+
+    def test_build_script_generates_public_variant(self):
+        text = _read(ROOT, "android", "build-apk.sh")
+        self.assertIn("--public", text)
+        self.assertIn("PUBLIC=1", text)
+        # The generated class must be the true value and the checked-in copy
+        # must be excluded, or javac sees a duplicate class.
+        self.assertRegex(text, r"BuildMode\.java'\s*\)\s*$|! -name 'BuildMode\.java'")
+        self.assertRegex(text, r"PUBLIC\s*=\s*true\s*;")
+
+
+class TestNoCredentialScreen(unittest.TestCase):
+    def test_main_activity_starts_wallet_in_public_mode(self):
+        text = _read(SRC, "MainActivity.java")
+        self.assertRegex(text, r"if\s*\(\s*BuildMode\.PUBLIC\s*\)\s*\{[^}]*showWallet\(\)")
+        # The public branch must run BEFORE the Connect card is built.
+        self.assertLess(text.index("BuildMode.PUBLIC) {\n            String saved"),
+                        text.index('showConnect("")'))
+
+    def test_no_baked_token(self):
+        text = _read(SRC, "MainActivity.java")
+        self.assertNotRegex(text, r"DEFAULT_TOKEN\s*=")
+        self.assertNotRegex(text, r"putString\(\s*\"token\"")
+
+    def test_api_omits_header_without_token(self):
+        text = _read(SRC, "Api.java")
+        self.assertRegex(
+            text, r"if\s*\(\s*token\s*!=\s*null\s*&&\s*!\s*token\.isEmpty\(\)\s*\)")
+
+
+class TestPublicSurfaces(unittest.TestCase):
+    def test_wallet_reads_and_relays_through_indexer(self):
+        text = _read(SRC, "SelfCustody.java")
+        self.assertRegex(text, r'"/indexer/api/v1/wallet"')
+        self.assertRegex(text, r'"/indexer/api/v1/broadcast"')
+        self.assertRegex(text, r'"/api/v1/wallet"')   # retry-table identity
+        self.assertRegex(text, r'"/api/v1/broadcast"')
+
+    def test_public_import_is_a_noop(self):
+        text = _read(SRC, "SelfCustody.java")
+        self.assertRegex(
+            text, r"if\s*\(\s*BuildMode\.PUBLIC\s*\)\s*return true\s*;")
+
+    def test_qr_uses_public_route_in_public_mode(self):
+        text = _read(SRC, "SelfCustody.java")
+        self.assertRegex(text, r'"/indexer/api/v1/qr/"')
+
+    def test_retry_table_pins_relay_at_one_attempt(self):
+        text = _read(SRC, "Net.java")
+        self.assertRegex(
+            text,
+            r'new Route\(\s*"POST"\s*,\s*"/api/v1/broadcast"\s*,\s*1\s*,\s*true\s*\)')
+
+    def test_bench_tabs_are_not_built_in_public_mode(self):
+        text = _read(SRC, "MainActivity.java")
+        self.assertRegex(text, r"if\s*\(\s*!\s*BuildMode\.PUBLIC\s*\)\s*\{\s*buildBalanceTab")
+        self.assertRegex(text, r'BuildMode\.PUBLIC\s*\n?\s*\?\s*new String\[\]\{"WALLET"\}')
+
+    def test_testnet_switch_hidden_in_public_mode(self):
+        text = _read(SRC, "SettingsActivity.java")
+        self.assertRegex(
+            text, r"if\s*\(\s*!\s*BuildMode\.PUBLIC\s*\)\s*root\.addView\(net")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -30,6 +30,7 @@ import os
 import re
 import struct
 import sys
+import threading
 import time
 from decimal import Decimal
 from typing import Callable, Dict, Optional
@@ -475,3 +476,63 @@ class Ingestor:
                 continue
         return {"synced_to": self.load_cursor()["height"],
                 "crawled": crawled}
+
+
+class MempoolPoller:
+    """Periodic getrawmempool poll into an in-memory MempoolStore.
+
+    Runs on its own thread alongside the block crawler. Sami approved
+    mempool visibility 2026-12-05. The poll is best-effort: failures
+    are recorded but never crash the process or block the API.
+    """
+
+    def __init__(self, rpc, mempool_store, poll_seconds: float = 15.0,
+                 sleep_fn=None):
+        self.rpc = rpc
+        self.mempool = mempool_store
+        self.poll_seconds = poll_seconds
+        self.sleep_fn = sleep_fn or time.sleep
+        self._stop = threading.Event()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def run(self) -> None:
+        """Poll loop: runs until stop() is called."""
+        while not self._stop.is_set():
+            try:
+                raw = self.rpc.call("getrawmempool", [True])
+                entries = parse_mempool_verbose(raw)
+                self.mempool.update(entries)
+            except Exception as exc:
+                self.mempool.mark_error(str(exc))
+            self._stop.wait(self.poll_seconds)
+
+
+def parse_mempool_verbose(raw: dict) -> list:
+    """Parse getrawmempool verbose=true response into entry dicts.
+
+    Bitcoin-family getrawmempool verbose returns {txid: {size, fees, ...}}.
+    Fee arrives as decimal MAZA; convert to sats exactly.
+    """
+    from decimal import Decimal
+    SATS = Decimal(100000000)
+    entries = []
+    if not isinstance(raw, dict):
+        return entries
+    for txid, info in raw.items():
+        if not isinstance(info, dict):
+            continue
+        fee_obj = info.get("fees")
+        if isinstance(fee_obj, dict):
+            fee_dec = Decimal(str(fee_obj.get("base", 0)))
+        else:
+            # Older nodes may put fee directly
+            fee_dec = Decimal(str(info.get("fee", 0)))
+        fee_sats = int(fee_dec * SATS)
+        entries.append({
+            "txid": txid,
+            "size": int(info.get("size", 0)),
+            "fee_sats": fee_sats,
+        })
+    return entries

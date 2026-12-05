@@ -70,6 +70,27 @@ def _reorg_delete(cfg: IndexerConfig, height: int) -> int:
     return 0
 
 
+def _backfill_utxos(cfg: IndexerConfig, batch: int) -> int:
+    """One-time migration for the v1 UTXO index (safe with the service up:
+    idempotent inserts in short transactions; sets the readiness marker at
+    the end so the API stops answering 503)."""
+    store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
+                  integrity_max_rows=cfg.integrity_max_rows,
+                  integrity_checks_per_block=cfg.integrity_checks_per_block)
+    try:
+        if store.utxos_ready():
+            print("utxo index already built")
+            return 0
+        def _progress(n, rowid):
+            print(f"utxo backfill: {n} rows, through outputs.rowid {rowid}",
+                  file=sys.stderr)
+        n = store.backfill_output_addresses(batch=batch, progress=_progress)
+        print(f"utxo index built: {n} rows inserted")
+    finally:
+        store.close()
+    return 0
+
+
 def _run(cfg: IndexerConfig) -> int:
     import threading
 
@@ -78,7 +99,7 @@ def _run(cfg: IndexerConfig) -> int:
                   integrity_checks_per_block=cfg.integrity_checks_per_block)
     rpc = JsonRpcClient(cfg.rpc_url, cfg.rpc_user, cfg.rpc_password)
     ingestor = Ingestor(store, rpc, cfg)
-    app = IndexerApp(store, cfg)
+    app = IndexerApp(store, cfg, rpc=rpc)
     server = serve(app, cfg.host, cfg.port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"maza-indexer serving on {cfg.host}:{cfg.port}, "
@@ -113,6 +134,11 @@ def main(argv=None) -> int:
     parser.add_argument("--verify-min-rows", type=int, default=0,
                         help="with --verify-integrity: skip addresses with"
                              " fewer than N history rows")
+    parser.add_argument("--backfill-utxos", action="store_true",
+                        help="one-time migration: build the per-address UTXO"
+                             " index from existing outputs, then exit")
+    parser.add_argument("--backfill-batch", type=int, default=5000,
+                        help="with --backfill-utxos: rows per transaction")
     args = parser.parse_args(argv)
     cfg = IndexerConfig.from_env()
     if args.status:
@@ -121,6 +147,8 @@ def main(argv=None) -> int:
         return _verify_integrity(cfg, args.verify_limit, args.verify_min_rows)
     if args.reorg_delete is not None:
         return _reorg_delete(cfg, args.reorg_delete)
+    if args.backfill_utxos:
+        return _backfill_utxos(cfg, args.backfill_batch)
     return _run(cfg)
 
 

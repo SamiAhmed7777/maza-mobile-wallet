@@ -175,8 +175,11 @@ public final class SettingsActivity extends Activity {
         addHeader(root, getString(R.string.settings_subtitle));
 
         // ---- S-6-ii-b network selection ----
+        // PUBLIC build: no testnet endpoint is published, and a switch that
+        // leaves a user on a dead testnet Connect screen is the exact M31
+        // trap - so the product build does not offer the switch at all.
         LinearLayout net = card();
-        root.addView(net, mp(0, 0, 0, dp(12)));
+        if (!BuildMode.PUBLIC) root.addView(net, mp(0, 0, 0, dp(12)));
         net.addView(label(getString(R.string.settings_network), 13, accent,
                 Typeface.BOLD));
         LinearLayout netRow = row();

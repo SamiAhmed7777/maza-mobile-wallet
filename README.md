@@ -10,6 +10,23 @@ Also in this repo: the bench backend (walletbench), the ElectrumX coin
 profile + installer for running your own Electrum server, and the
 verification tooling that gates every crypto change.
 
+## Two builds: public (product) and bench (test harness)
+
+- **Public build** - `bash android/build-apk.sh --public`, and every
+  `--release` build: **no token, no Connect screen**. It opens at wallet
+  creation, reads the chain from the public indexer (`/indexer` on the same
+  host) and relays signed transactions there; the price line is a public
+  display feed. This is what testers get.
+- **Bench build** - `bash android/build-apk.sh` (the default in the source
+  tree): the original test harness - Connect screen, token, bench balance
+  and custodial send. It exists for the device lanes.
+
+The Connect/token instructions in this README describe the **bench build
+only**; the public build never asks for a credential. Deployment for both:
+`deploy/PUBLIC-HOSTING.md`; the live-state handoff:
+`docs/maza-indexer/OPERATOR-HANDOFF.md`.
+
+
 License: MIT ([LICENSE](LICENSE)). Every chain parameter is inherited from MazaCore
 0.16.3 with file/line citations in `DECISIONS.md` — decisions are
 documented, not invented.
@@ -44,11 +61,13 @@ builds the missing piece on chain-code defaults.
   2026-11-15); fixtures from BOTH PoW eras reproduce the daemon's own
   block hashes exactly; constants anchored to sha256-pinned MazaCore
   excerpts (`vendor/`).
-- In flight / open: PIN + biometric lock, device proofs for the
-  encrypted-seed and lock lanes, APK distribution channel, QR-scan
-  on-device proof (scan surface code shipped 2026-11-17), payment URIs,
-  MazaPay checkout integration, indexer deployment (blocked
-  on a txindex build decision — see `docs/electrumx/TROUBLESHOOTING.md`).
+- In flight / open: device proofs for the encrypted-seed and lock lanes,
+  APK distribution channel, QR-scan on-device proof (scan surface code
+  shipped 2026-11-17), MazaPay checkout integration. **The lean chain
+  indexer IS deployed and live** (public reads + the v1 wallet surface,
+  `docs/maza-indexer/`); what remains parked is the *ElectrumX* kit, which
+  needs a txindex build decision on the node
+  (`docs/electrumx/TROUBLESHOOTING.md`).
 
 ## Quickstart
 

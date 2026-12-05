@@ -71,6 +71,56 @@ Errors are **always** JSON `{"error":<str>}` with a status of
 **413** (payload too large), **429** (rate limited) or **500**. A
 handler never drops a connection without answering.
 
+## v1 - the wallet surface (additive, 2026-12-04)
+
+v0 above is FROZEN and unchanged. v1 adds the two routes a self-custodial
+wallet needs in order to SPEND, and they carry no credential: the wallet
+signs on the device, so there is no key material and no spend authority on
+this service. Same rate limiter, same JSON-error discipline as v0.
+
+```
+GET  /api/v1/utxos/<addr>
+  -> {"address":<str>,"balance_sats":<int>,"truncated":true|false,
+      "utxos":[{"txid":<str>,"vout":<int>,"value_sats":<int>}, ...]}
+# Unspent outputs paying <addr>, largest first, cap 500 (truncated=true when
+# more exist). A VALID address with no history answers 200 with balance 0 and
+# an empty list (a fresh wallet address has no coins yet). A malformed
+# address is 400. 503 {"error":"utxo index not built"} means the one-time
+# per-address index has not been built on this database yet - never read that
+# as "no coins".
+
+POST /api/v1/wallet          body: {"addresses":["<addr>", ...]}
+  -> {"height":<int>,"addresses":{"<addr>":{"balance_sats":<int>,
+      "utxos":[{"txid":<str>,"vout":<int>,"value_sats":<int>,"height":<int>}, ...],
+      "txs":[{"txid":<str>,"height":<int>,"time":<int>,
+              "value_sats":<int>,"direction":"in"|"out"}, ...],
+      "truncated":true|false}}}
+# The same reads batched for a wallet's address set: 1..100 addresses, one
+# request per poll. Unknown-but-valid addresses appear with balance 0.
+
+GET  /api/v1/qr/<addr>[?amount=<8dp MAZA>]
+  -> image/png
+# A payment QR: the address, or the official maza:<addr>?amount=... URI when
+# amount is supplied. Malformed address or amount is 400 JSON.
+
+POST /api/v1/broadcast        body: {"hex":"<raw signed transaction hex>"}
+  -> {"txid":<str>}
+# Hands client-signed bytes to the daemon's sendrawtransaction. 400 carries
+# the daemon's own rejection text; 413 = body/transaction too large; 503 =
+# this deployment has no relay (read-only mirror). No retry is ever implied:
+# a caller must not resubmit the same signed transaction on a timeout.
+```
+
+Operational notes:
+
+- The UTXO index is maintained in the same database transaction as the
+  output rows it describes, so a spend or a reorg can never leave it stale.
+  An existing database builds it once with
+  `python3 -m maza_indexer --backfill-utxos` (idempotent, batched, safe to
+  run with the service up); until it finishes the route answers 503.
+- Both routes are rate-limited per client like v0. The relay adds no spend
+  authority: a transaction it accepts is one the daemon itself validated.
+
 ## Try each route
 
 The examples below use `indexer.example.org` as the host - replace it with

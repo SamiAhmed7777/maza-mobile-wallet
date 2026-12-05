@@ -71,6 +71,10 @@ public final class SelfCustody {
          *  this at the START of every protected handler so an in-flight tap
          *  that raced an expiry cannot act (judge r2). */
         boolean gateOpen();
+        /** Show a fatal setup failure in full on screen. Setup must never
+         *  fail silently: a tester reporting "nothing happens" is the
+         *  worst possible signal. */
+        void showFatal(String text);
     }
 
     private static final String SEED_FILE = "selfcustody.seed";
@@ -298,6 +302,7 @@ public final class SelfCustody {
         Button imp = new Button(act);
         imp.setText("Import seed phrase");
         imp.setOnClickListener(v -> {
+            Diag.step("import tapped");
             state = ST_IMPORT;
             rerender();
         });
@@ -305,12 +310,20 @@ public final class SelfCustody {
     }
 
     private void startCreate() {
-        // S-2a: seed-creation gate (destructive/protected action).
-        if (!host.gateOpen()) return;
+        Diag.step("create tapped");
+        // S-2a: the gate protects an EXISTING seed. On a fresh install there
+        // is nothing to protect yet, and refusing here made the button look
+        // dead (it returned silently).
+        if (seedExists() && !host.gateOpen()) {
+            Diag.step("create refused: gate closed");
+            note("Unlock the wallet first.", pal.danger());
+            return;
+        }
         byte[] entropy = new byte[16];
         new SecureRandom().nextBytes(entropy);
         String[] words = Bip39.entropyToMnemonic(entropy, wordlist).split(" ");
         state = ST_CREATE;
+        Diag.step("create: showing seed words");
         renderCreate(words);
     }
 
@@ -378,8 +391,13 @@ public final class SelfCustody {
         Button go = new Button(act);
         go.setText("Import");
         go.setOnClickListener(v -> {
-            // S-2a: seed-import gate (destructive/protected action).
-            if (!host.gateOpen()) return;
+            // S-2a: seed-import gate (destructive/protected action) - only
+            // when a seed already exists; otherwise nothing is overwritten.
+            if (seedExists() && !host.gateOpen()) {
+                Diag.step("import refused: gate closed");
+                error.setText("Unlock the wallet first.");
+                return;
+            }
             String raw = field.getText().toString();
             String[] parts = raw.trim().toLowerCase(Locale.ROOT).split("\\s+");
             if (parts.length != 12 || (parts.length == 1 && parts[0].isEmpty())) {
@@ -415,39 +433,39 @@ public final class SelfCustody {
 
     /** Persist mnemonic + import both chains' gap windows, then show wallet. */
     private void finishSetup(String mnemonic) {
+        Diag.step("finishSetup:start");
         try {
             writeSeed(mnemonic);
-        } catch (IOException e) {
-            note("Could not store seed: " + e.getMessage(), pal.danger());
-            return;
+            Diag.step("finishSetup:seed stored");
+            account = null;
+            keyCache.clear();
+            recvIndex = 0;
+            changeIndex = 0;
+            // M14: a fresh/imported seed is a new continuity - the next sample
+            // is a first sample and must not announce the existing balance.
+            lastWatchSats = null;
+            // M32: the seed changed, so the old wallet's settle ceiling says
+            // nothing about this wallet's money - reset the echo suppression
+            // with the seed (unlike the bench tracker, which survives).
+            watchEcho.resetForNewSeed();
+            recvWindow = ADDR_COUNT;
+            prefs.edit().putInt(KEY_RECV_IDX, 0)
+                    .putInt(KEY_CHANGE_IDX, 0)
+                    .putInt(KEY_RECV_WINDOW, ADDR_COUNT).apply();
+            state = ST_WALLET;
+            // Import all 40 addresses (receive 0..19 + change 0..19) up front
+            // so the backend watches every address this wallet will use.
+            ensureWatchImported();
+            Diag.step("finishSetup:rerender");
+            rerender();
+            Diag.step("finishSetup:refresh");
+            refresh();
+            Diag.step("finishSetup:done");
+        } catch (Throwable t) {
+            // Nothing here may fail silently: the tester must see the reason.
+            Diag.err("finishSetup", t);
+            host.showFatal("Wallet setup failed\n\n" + Diag.tail(2500));
         }
-        account = null;
-        keyCache.clear();
-        // A fresh seed (created or imported) starts at index 0 with the
-        // base window; stale indices from a previous seed would leak its
-        // address positions into this one (M11 hygiene). An imported
-        // seed's history re-surfaces through the usage scan on the first
-        // refreshes, which then grows the window and advances the display.
-        recvIndex = 0;
-        changeIndex = 0;
-        // M14: a fresh/imported seed is a new continuity - the next sample
-        // is a first sample and must not announce the existing balance.
-        lastWatchSats = null;
-        // M32: the seed changed, so the old wallet's settle ceiling says
-        // nothing about this wallet's money - reset the echo suppression
-        // with the seed (unlike the bench tracker, which survives).
-        watchEcho.resetForNewSeed();
-        recvWindow = ADDR_COUNT;
-        prefs.edit().putInt(KEY_RECV_IDX, 0)
-                .putInt(KEY_CHANGE_IDX, 0)
-                .putInt(KEY_RECV_WINDOW, ADDR_COUNT).apply();
-        state = ST_WALLET;
-        // Import all 40 addresses (receive 0..19 + change 0..19) up front so
-        // the backend watches every address this wallet will ever use, with
-        // retries - a silent failure leaves a blind wallet.
-        ensureWatchImported();
-        rerender();
-        refresh();
     }
 
     private void renderWallet() {
@@ -582,7 +600,12 @@ public final class SelfCustody {
 
     /** Polls watch utxos + history; safe to call repeatedly. */
     public void refresh() {
-        if (state != ST_WALLET || host.token() == null) return;
+        if (state != ST_WALLET) return;
+        if (!BuildMode.PUBLIC && host.token() == null) return;
+        if (BuildMode.PUBLIC) {
+            refreshPublic();
+            return;
+        }
         new Thread(() -> {
             try {
                 Api.Resp r = Net.withRetry("GET", "/api/watch/utxos",
@@ -695,6 +718,136 @@ public final class SelfCustody {
         priceTv.setText(line == null ? "" : line);
     }
 
+    // ------------------------------------------------- public mode (v1)
+    // In a PUBLIC build the wallet reads the chain from the lean indexer in
+    // ONE batched request per poll and relays signed bytes to the same
+    // service. No watch book, no token: the indexer indexes every address,
+    // so "import" has no meaning and the address set is just the derived
+    // window. The rows are reshaped to the same field names the bench path
+    // already feeds computeGapScan/applyRefresh/the send flow, so the UI
+    // logic is unchanged.
+
+    private void refreshPublic() {
+        new Thread(() -> {
+            try {
+                JSONObject batch = publicBatch();
+                final JSONArray utxos = flattenUtxos(batch);
+                final JSONArray txs = flattenTxs(batch);
+                double balance = 0;
+                for (int i = 0; i < utxos.length(); i++) {
+                    JSONObject u = utxos.optJSONObject(i);
+                    if (u != null) balance += u.optDouble("amount", 0);
+                }
+                final double b = balance;
+                final GapScan scan = computeGapScan(utxos, txs);
+                ui.post(() -> {
+                    applyRefresh(b, utxos, txs, scan);
+                    pollPrice();
+                });
+            } catch (IOException | JSONException e) {
+                String msg = e.getMessage() == null ? "network" : e.getMessage();
+                ui.post(() -> note("Update failed: " + msg, pal.danger()));
+            }
+        }, "selfcustody-refresh-public").start();
+    }
+
+    /** One batched read for the whole derived address set. */
+    private JSONObject publicBatch() throws IOException, JSONException {
+        JSONArray addrs = new JSONArray();
+        for (String a : allAddresses()) addrs.put(a);
+        JSONObject body = new JSONObject().put("addresses", addrs);
+        Api.Resp r = Net.withRetry("POST", "/api/v1/wallet",
+                () -> Api.http(host.baseUrl() + "/indexer", null, "POST",
+                        "/indexer/api/v1/wallet", body));
+        if (r.code != 200) throw new IOException("indexer HTTP " + r.code);
+        return r.json();
+    }
+
+    /** Indexer UTXOs -> the bench-shaped rows (amount in MAZA, confirmations). */
+    private JSONArray flattenUtxos(JSONObject batch) {
+        JSONArray out = new JSONArray();
+        int tip = batch.optInt("height", 0);
+        JSONObject byAddr = batch.optJSONObject("addresses");
+        if (byAddr == null) return out;
+        java.util.Iterator<String> it = byAddr.keys();
+        while (it.hasNext()) {
+            String addr = it.next();
+            JSONObject row = byAddr.optJSONObject(addr);
+            JSONArray us = row == null ? null : row.optJSONArray("utxos");
+            if (us == null) continue;
+            for (int i = 0; i < us.length(); i++) {
+                JSONObject u = us.optJSONObject(i);
+                if (u == null) continue;
+                try {
+                    long sats = u.optLong("value_sats", 0);
+                    int height = u.optInt("height", 0);
+                    JSONObject m = new JSONObject();
+                    m.put("address", addr);
+                    m.put("txid", u.optString("txid", ""));
+                    m.put("vout", u.optInt("vout", 0));
+                    m.put("value_sats", sats);
+                    m.put("amount", sats / (double) COIN);
+                    m.put("confirmations",
+                            height > 0 && tip >= height ? tip - height + 1 : 0);
+                    out.put(m);
+                } catch (JSONException ignored) {
+                    // one malformed row must not blank the wallet
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Indexer history -> the bench-shaped rows, newest first, deduped by txid. */
+    private JSONArray flattenTxs(JSONObject batch) {
+        java.util.TreeMap<String, JSONObject> byTx = new java.util.TreeMap<>();
+        java.util.Map<String, Long> absSats = new java.util.HashMap<>();
+        int tip = batch.optInt("height", 0);
+        JSONObject byAddr = batch.optJSONObject("addresses");
+        if (byAddr == null) return new JSONArray();
+        java.util.Iterator<String> it = byAddr.keys();
+        while (it.hasNext()) {
+            String addr = it.next();
+            JSONObject row = byAddr.optJSONObject(addr);
+            JSONArray hs = row == null ? null : row.optJSONArray("txs");
+            if (hs == null) continue;
+            for (int i = 0; i < hs.length(); i++) {
+                JSONObject h = hs.optJSONObject(i);
+                if (h == null) continue;
+                try {
+                    long sats = h.optLong("value_sats", 0);
+                    int height = h.optInt("height", 0);
+                    String dir = h.optString("direction", "in");
+                    String txid = h.optString("txid", "");
+                    // A self-transfer shows up once per own address; keep the
+                    // row with the largest value so the history reads once.
+                    Long prev = absSats.get(txid);
+                    if (prev != null && prev >= Math.abs(sats)) continue;
+                    absSats.put(txid, Math.abs(sats));
+                    JSONObject m = new JSONObject();
+                    m.put("txid", txid);
+                    m.put("height", height);
+                    m.put("time", h.optLong("time", 0));
+                    m.put("value_sats", sats);
+                    m.put("amount", sats / (double) COIN);
+                    m.put("direction", dir);
+                    m.put("category", "out".equals(dir) ? "send" : "receive");
+                    m.put("confirmations",
+                            height > 0 && tip >= height ? tip - height + 1 : 0);
+                    m.put("address", addr);
+                    // sort key: height then txid (applyRefresh renders newest first)
+                    byTx.put(String.format(java.util.Locale.US, "%010d|%s",
+                            height, txid), m);
+                } catch (JSONException ignored) {
+                    // one malformed row must not blank the history
+                }
+            }
+        }
+        JSONArray out = new JSONArray();
+        for (JSONObject m : byTx.values()) out.put(m);
+        return out;
+    }
+
     private void applyRefresh(double balance, JSONArray utxos, JSONArray txs,
             GapScan scan) {
         if (balanceTv == null) return;
@@ -784,15 +937,23 @@ public final class SelfCustody {
     }
 
     private void loadQr() {
-        if (qrStatusTv == null || host.token() == null) return;
+        // PUBLIC: there IS a session but no token - gate on the session, not
+        // on a credential (a token-based guard made the public QR unreachable).
+        if (qrStatusTv == null) return;
+        if (!BuildMode.PUBLIC && host.token() == null) return;
         qrStatusTv.setText("Loading QR...");
         qrStatusTv.setTextColor(pal.textSecondary());
         final String addr = currentAddress();
         new Thread(() -> {
             try {
-                Api.Resp r = Net.withRetry("GET", "/api/qr.png?addr=" + addr,
-                        () -> Api.http(host.baseUrl(), host.token(), "GET",
-                                "/api/qr.png?addr=" + addr, null));
+                final String qPath = BuildMode.PUBLIC
+                        ? "/indexer/api/v1/qr/" + addr
+                        : "/api/qr.png?addr=" + addr;
+                final String qBase = BuildMode.PUBLIC
+                        ? host.baseUrl() + "/indexer" : host.baseUrl();
+                Api.Resp r = Net.withRetry("GET",
+                        BuildMode.PUBLIC ? "/api/v1/qr" : "/api/qr.png",
+                        () -> Api.http(qBase, host.token(), "GET", qPath, null));
                 if (r.code == 401) {
                     unauthorized();
                     return;
@@ -885,13 +1046,20 @@ public final class SelfCustody {
     /** UTXO selection (largest-first, confirmed only), sign, import change, broadcast. */
     private void sendFlow(byte[] toHash160, long amountSats)
             throws IOException, JSONException {
-        Api.Resp r = Net.withRetry("GET", "/api/watch/utxos",
-                () -> Api.http(host.baseUrl(), host.token(), "GET",
-                        "/api/watch/utxos", null));
-        if (r.code == 401) throw new Unauthorized();
-        if (r.code != 200) throw new IllegalArgumentException(r.errorText());
-
-        JSONArray arr = r.json().optJSONArray("utxos");
+        final JSONArray arr;
+        if (BuildMode.PUBLIC) {
+            // No watch book exists in public mode: the indexer already holds
+            // every confirmed output, so the UTXO set comes from the same
+            // batched read the poll uses.
+            arr = flattenUtxos(publicBatch());
+        } else {
+            Api.Resp r = Net.withRetry("GET", "/api/watch/utxos",
+                    () -> Api.http(host.baseUrl(), host.token(), "GET",
+                            "/api/watch/utxos", null));
+            if (r.code == 401) throw new Unauthorized();
+            if (r.code != 200) throw new IllegalArgumentException(r.errorText());
+            arr = r.json().optJSONArray("utxos");
+        }
         List<JSONObject> confirmed = new ArrayList<>();
         if (arr != null) {
             for (int i = 0; i < arr.length(); i++) {
@@ -999,9 +1167,13 @@ public final class SelfCustody {
         }
 
         JSONObject body = new JSONObject().put("hex", hex);
-        Api.Resp b = Net.withRetry("POST", "/api/broadcast",
-                () -> Api.http(host.baseUrl(), host.token(), "POST",
-                        "/api/broadcast", body));
+        final String bBase = BuildMode.PUBLIC
+                ? host.baseUrl() + "/indexer" : host.baseUrl();
+        final String bPath = BuildMode.PUBLIC
+                ? "/indexer/api/v1/broadcast" : "/api/broadcast";
+        Api.Resp b = Net.withRetry("POST",
+                BuildMode.PUBLIC ? "/api/v1/broadcast" : "/api/broadcast",
+                () -> Api.http(bBase, host.token(), "POST", bPath, body));
         if (b.code == 401) throw new Unauthorized();
         if (b.code != 200) throw new IllegalArgumentException(b.errorText());
         String txid = b.json().optString("txid", "");
@@ -1027,6 +1199,9 @@ public final class SelfCustody {
 
     /** @return true iff the server accepted the import (HTTP 200). */
     private boolean importAddresses(List<String> addresses) {
+        // PUBLIC MODE: the indexer indexes the whole chain, so there is
+        // nothing to import - and no shared watch book to grow.
+        if (BuildMode.PUBLIC) return true;
         if (host.token() == null || addresses.isEmpty()) return false;
         try {
             JSONArray arr = new JSONArray();
@@ -1183,6 +1358,11 @@ public final class SelfCustody {
             if (walletNoteTv != null) {
                 walletNoteTv.setText(msg);
                 walletNoteTv.setTextColor(color);
+            } else {
+                // Pre-wallet screens have no note line; a message with nowhere
+                // to go is how "nothing happens" bugs are born.
+                android.widget.Toast.makeText(act, msg,
+                        android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }

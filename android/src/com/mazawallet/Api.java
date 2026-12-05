@@ -57,7 +57,7 @@ public final class Api {
             c.setReadTimeout(15000);
             c.setRequestMethod(method);
             c.setRequestProperty("Accept", "application/json");
-            if (token != null) {
+            if (token != null && !token.isEmpty()) {
                 c.setRequestProperty("Authorization", "Bearer " + token);
             }
             if (body != null) {

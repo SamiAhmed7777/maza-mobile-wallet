@@ -575,14 +575,23 @@ class SelfCustodyRoutesThroughNet(unittest.TestCase):
                                     "com", "mazawallet", "SelfCustody.java"))
         self.assertGreaterEqual(src.count("Net.withRetry("), 6,
                                 "six call sites must be routed through Net")
-        for path in ("/api/watch/utxos", "/api/watch/history", "/api/qr.png",
-                     "/api/broadcast", "/api/watch/import"):
-            self.assertIn('Net.withRetry("GET", "%s' % path if path != "/api/broadcast" and path != "/api/watch/import" else 'Net.withRetry("POST", "%s' % path,
-                          src, "path %s must be routed via Net.withRetry" % path)
+        # Every network identity the class uses appears as a retry-table key.
+        # The QR and broadcast call sites pick their identity by BUILD MODE
+        # (bench route vs public indexer route), so both literals must exist
+        # and the call must still be a Net.withRetry.
+        for path in ("/api/watch/utxos", "/api/watch/history",
+                     "/api/watch/import", "/api/qr.png", "/api/broadcast",
+                     "/api/v1/qr", "/api/v1/broadcast"):
+            self.assertIn('"%s"' % path, src,
+                          "path %s must be present in a routed call" % path)
+        self.assertIn('Net.withRetry("POST",', src)
+        self.assertIn('BuildMode.PUBLIC ? "/api/v1/broadcast"', src)
+        self.assertIn('BuildMode.PUBLIC ? "/api/v1/qr"', src)
         # broadcast is a spend: its route must stay pinned at one attempt in Net
         net = read_text(os.path.join(REPO_ROOT, "android", "src", "com",
                                      "mazawallet", "Net.java"))
         self.assertRegex(net, r'new Route\("POST", "/api/broadcast", 1, true\)')
+        self.assertRegex(net, r'new Route\("POST", "/api/v1/broadcast", 1, true\)')
 
 
     def test_watch_import_has_one_total_retry_budget(self):

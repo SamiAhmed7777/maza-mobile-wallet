@@ -786,9 +786,13 @@ class WalletBenchHandler(BaseHTTPRequestHandler):
         (price.current -> PriceCache.serve): a refresh runs off the
         request path, so a slow or hung upstream adds no latency here.
         Until the first round lands the answer is null, never a guess.
+
+        PUBLIC: this route carries no credential. It is a display feed of
+        public market data, holds no wallet state and cannot spend; a public
+        wallet build has no token to present, and gating a price line behind
+        one would reintroduce exactly the credential screen the product
+        removed.
         """
-        if not self._require_auth():
-            return
         try:
             version = base58check_version(self._primary_address())
         except ChainError:

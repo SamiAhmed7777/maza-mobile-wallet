@@ -193,7 +193,21 @@ public final class SeedVault {
             KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
             ks.load(null);
             if (ks.containsAlias(KEY_ALIAS)) {
-                return (SecretKey) ks.getKey(KEY_ALIAS, null);
+                try {
+                    SecretKey existing = (SecretKey) ks.getKey(KEY_ALIAS, null);
+                    if (existing != null) return existing;
+                } catch (Exception unusable) {
+                    // An alias whose key cannot be read (stale entry from a
+                    // previous install, invalidated key) must be replaced,
+                    // not left to fail every write: the seed it protected is
+                    // unreadable either way.
+                    Diag.step("keystore: alias unusable, regenerating");
+                }
+                try {
+                    ks.deleteEntry(KEY_ALIAS);
+                } catch (Exception ignored) {
+                    // fall through to generation below
+                }
             }
             KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
                     KEY_ALIAS,
