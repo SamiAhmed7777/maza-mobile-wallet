@@ -68,6 +68,18 @@ indexer needs.
 - It does **not** validate proof of work. It trusts your daemon's chain and
   checks the block *links* (the prevhash chain) as it walks. See the "What
   this does NOT prove" section of [PROBE.md](PROBE.md).
+- It does **not** create inscriptions or change any consensus or mempool
+  policy. Since the schema line landed (the inscription reader, Phase 1),
+  the store also records a read-only `inscriptions` table: one row per
+  OP_RETURN output payload and per OP_FALSE OP_IF..OP_ENDIF scriptSig
+  envelope found in transactions it ingests, with content type (a cheap
+  sniff), SHA-256 content hash, byte size and a holder-address heuristic
+  (the first output address of the same transaction). Payloads of any
+  size are stored; the wallet never creates inscriptions either way. New
+  blocks are indexed as they arrive; a database that predates the table
+  gains it (and the counter row) at the next open, so older installs
+  upgrade in place without a rebuild. Query routes for the table ship
+  with the API change that follows - this phase is storage only.
 
 ### The v1 wallet surface (optional, additive)
 

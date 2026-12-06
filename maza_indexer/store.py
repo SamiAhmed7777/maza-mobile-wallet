@@ -35,9 +35,9 @@ CREATE TABLE IF NOT EXISTS addresses(
 # full-chain scale are the slow-serve shape (measured: /health 000 under
 # catch-up ingest before this change). Maintained transactionally inside
 # add_block (+) and reorg_delete (-); backfilled once at open for DBs that
-# predate the table. The read is one scan of this four-row table - not four
-# point lookups, but four rows total either way.
-_COUNT_NAMES = ("blocks", "txs", "outputs", "addresses")
+# predate the table. The read is one scan of this five-row table - not five
+# point lookups, but five rows total either way.
+_COUNT_NAMES = ("blocks", "txs", "outputs", "addresses", "inscriptions")
 
 
 class StoreError(Exception):
@@ -211,6 +211,35 @@ CREATE TABLE IF NOT EXISTS addr_tx(
         c.execute("CREATE INDEX IF NOT EXISTS addr_tx_height"
                   " ON addr_tx(height)")
         c.execute(_ADDR_TABLE)
+        # Inscription reader, Phase 1 (sami ask 2026-12-04): metadata for
+        # data payloads already on the chain (OP_RETURN output payloads and
+        # OP_FALSE OP_IF..OP_ENDIF scriptSig envelopes).  READ-ONLY reader:
+        # no creation, no mempool policy, no size or OP_RETURN limit change
+        # (the write-side and size policy stay behind the open Payu/
+        # Owlhooter gates).  One row per payload; UNIQUE(txid, source,
+        # source_index) makes ingest idempotent under window replay
+        # (source_index = vout index for op_return rows, the byte offset of
+        # OP_FALSE in the scriptSig for envelope rows).  The ingest path
+        # extracts rows in the SAME window transaction as outputs/addr_tx
+        # (the per-(address, output) table rule), so a crash or rollback
+        # can never leave inscriptions drifted from the txs they describe.
+        c.execute("""
+CREATE TABLE IF NOT EXISTS inscriptions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  txid TEXT NOT NULL,
+  height INTEGER NOT NULL,
+  idx INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  vout INTEGER,
+  vin INTEGER,
+  source_index INTEGER NOT NULL,
+  content_type TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  address TEXT,
+  UNIQUE(txid, source, source_index))""")
+        c.execute("CREATE INDEX IF NOT EXISTS inscriptions_address"
+                  " ON inscriptions(address)")
         c.execute("""
 CREATE TABLE IF NOT EXISTS counters(
   name TEXT PRIMARY KEY,
@@ -372,6 +401,7 @@ CREATE TABLE IF NOT EXISTS counters(
             (height, block_hash, header_hex, merkleroot, ntx,
              block_time, difficulty))
         touched = set()
+        n_inscriptions = 0
         for idx, tx in enumerate(txs):
             c.execute(
                 "INSERT INTO txs(txid, height, idx, hex)"
@@ -392,6 +422,21 @@ CREATE TABLE IF NOT EXISTS counters(
                         " VALUES(?,?,?,?,NULL)",
                         (addr, tx["txid"], vout["vout"],
                          vout["value_sats"]))
+            # Inscription rows produced by ingest.parse_txs (the reader is
+            # read-only; rows ride the SAME window transaction as the
+            # outputs above). INSERT OR IGNORE + the UNIQUE key makes a
+            # replay-idempotent duplicate a no-op instead of a rollback.
+            for ins in (tx.get("inscriptions") or ()):
+                cur = c.execute(
+                    "INSERT OR IGNORE INTO inscriptions(txid, height, idx,"
+                    " source, vout, vin, source_index, content_type,"
+                    " content_hash, size_bytes, address)"
+                    " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (tx["txid"], height, idx, ins["source"], ins["vout"],
+                     ins["vin"], ins["source_index"], ins["content_type"],
+                     ins["content_hash"], ins["size_bytes"],
+                     ins["address"]))
+                n_inscriptions += cur.rowcount
         # Vin resolution is a DURABLE lookup against outputs (the prevout
         # rows of this block were all inserted above, so same-block
         # spends resolve too).  Nets accumulate per (address, tx) and
@@ -515,6 +560,9 @@ CREATE TABLE IF NOT EXISTS counters(
         c.execute(
             "UPDATE counters SET value = value + ?"
             " WHERE name='addresses'", (n_new_addresses,))
+        c.execute(
+            "UPDATE counters SET value = value + ?"
+            " WHERE name='inscriptions'", (n_inscriptions,))
 
     def verify_integrity(self, limit: Optional[int] = None,
                          min_rows: int = 0) -> dict:
@@ -579,6 +627,10 @@ CREATE TABLE IF NOT EXISTS counters(
                 "DELETE FROM output_addresses WHERE txid IN"
                 " (SELECT txid FROM txs WHERE height >= ?)",
                 (height,))
+            n_insc = c.execute(
+                "DELETE FROM inscriptions WHERE txid IN"
+                " (SELECT txid FROM txs WHERE height >= ?)",
+                (height,)).rowcount
             n_addr_tx = c.execute(
                 "DELETE FROM addr_tx WHERE height >= ?",
                 (height,)).rowcount
@@ -605,6 +657,8 @@ CREATE TABLE IF NOT EXISTS counters(
                       " WHERE name='outputs'", (n_outputs,))
             c.execute("UPDATE counters SET value = value - ?"
                       " WHERE name='txs'", (n_txs,))
+            c.execute("UPDATE counters SET value = value - ?"
+                      " WHERE name='inscriptions'", (n_insc,))
             c.execute("UPDATE counters SET value = value - ?"
                       " WHERE name='blocks'", (n_blocks,))
             c.execute("COMMIT")
@@ -812,7 +866,8 @@ CREATE TABLE IF NOT EXISTS counters(
 
     def counts(self) -> dict:
         """IDX-9c-i cheap read path: serve from the `counters` table (one
-        scan of a four-row table, maintained transactionally by the write
+        scan of the five-row counters table, maintained transactionally by
+        the write
         paths), never full COUNT(*) scans - /health and /api/v0/stats stay
         fast under catch-up ingest. A missing counter row at read time
         means the DB was damaged out-of-band: fail loud

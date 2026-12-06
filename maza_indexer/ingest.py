@@ -37,6 +37,7 @@ from typing import Callable, Dict, Optional
 
 from . import config as config_mod
 from .hashutil import base58check_encode, double_sha256, hash160
+from .inscriptions import extract_inscriptions
 from .mempool import parse_mempool_verbose
 from .rpc import JsonRpcClient, RpcError
 from .store import Store
@@ -170,7 +171,15 @@ def value_to_sats(value) -> int:
 
 
 def parse_txs(block: Dict) -> list:
-    """Verbosity-2 block -> store.add_block tx dicts."""
+    """Verbosity-2 block -> store.add_block tx dicts.
+
+    Each dict also carries `inscriptions`: the read-only inscription
+    reader's rows (maza_indexer.inscriptions) extracted from the tx's own
+    raw hex -- OP_RETURN output payloads and OP_FALSE OP_IF..OP_ENDIF
+    scriptSig envelopes.  The store inserts these rows in the same
+    window transaction as the outputs; a dict without the key (older
+    hand-built callers) simply contributes no rows.
+    """
     out = []
     for tx in block.get("tx", []):
         txid = tx.get("txid")
@@ -192,8 +201,10 @@ def parse_txs(block: Dict) -> list:
                 vins.append({"prev_txid": vin.get("txid"),
                              "prev_vout": vin.get("vout"),
                              "coinbase": False})
-        out.append({"txid": txid, "hex": tx.get("hex", ""),
-                    "vouts": vouts, "vins": vins})
+        rec = {"txid": txid, "hex": tx.get("hex", ""),
+               "vouts": vouts, "vins": vins}
+        rec["inscriptions"] = extract_inscriptions(rec)
+        out.append(rec)
     return out
 
 

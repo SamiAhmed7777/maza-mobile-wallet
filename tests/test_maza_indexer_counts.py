@@ -7,7 +7,8 @@ probe paid all four. Measured live shape: /health 000 under catch-up ingest
 (DNS2 probe, 2026-11-20 tick) with the local retry returning 200 only after
 33s. Now counters live in a `counters` table maintained transactionally by
 add_block (+) and reorg_delete (-), backfilled once at open for legacy DBs,
-and counts() is 4 point lookups.
+and counts() is one scan of the counters table (a five-row read since the
+inscription reader joined).
 
 Offline tests only: the synthesized chain fixture from test_maza_indexer_core,
 a real ephemeral HTTP server for the /health + /api/v0/stats contract rows,
@@ -34,7 +35,7 @@ from test_maza_indexer_core import (build_chain, ingest_chain,
                                     make_config, make_mock_rpc)
 from maza_indexer.ingest import Ingestor
 
-_BIG_TABLES = ("blocks", "txs", "outputs", "addresses")
+_BIG_TABLES = ("blocks", "txs", "outputs", "addresses", "inscriptions")
 
 
 def _real_counts(store):
