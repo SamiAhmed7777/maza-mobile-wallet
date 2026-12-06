@@ -1085,9 +1085,37 @@ a crash-restart churn is not a queue.
   write transaction, or pace them externally (the 45s-on/75s-off pacer
   pattern used 2026-12-05/06); the queue rule bounds the ingest writer's
   wait but duty cycle, not hold length, is what starves it.
-- The indexer-side watchdog EXCLUSION marker (so the stall watchdog stops
-  heal-restarting the unit during legitimate multi-minute integrity
-  checks / backfills) is M35-b and ships in its own change.
+- **The indexer-side watchdog EXCLUSION marker (M35-b, landed
+  2026-12-06):** the stall watchdog cannot tell "stalled" from "slow on
+  purpose", so every slow maintenance writer now holds an exclusion
+  marker `<datadir>/maintenance-write.marker` — `owner=<name> pid=<pid>
+  started=<epoch>` — and the watchdog EXCLUDES the crawler-stall heal
+  while it is valid (the 2026-12-05 doom loop heal-restarted the unit
+  ~7 times mid-sampled-height-check). **Owner decision (the M35-b
+  pointer this bullet closes): the marker lifecycle rides the PROCESS
+  doing the slow work, never the service as a whole** — the backfill
+  CLIs (`--backfill-inscriptions`, `--backfill-utxos`) wrap their run
+  in `ExclusiveWriteMarker` (`maza_indexer/maintenance.py`), and the
+  Store wraps ONLY the sampled-height (budget=None) integrity path in
+  `add_blocks_window`, the only multi-minute shape; one shared helper
+  defines the path/naming/format so there is exactly one marker
+  contract. The watchdog only ever READS the marker. Fail-safe
+  direction is toward HEALING: unreadable/corrupt content, a
+  creating-pid that no longer runs (kill -9 leak), or an age past
+  MAZA_INDEXER_MARKER_MAX_AGE_SECS (21600) all heal normally, so a
+  crashed writer can never wedge the watchdog off. The exclusion covers
+  the crawler-stall heal class ONLY — a probe-down service is an outage
+  even while a maintenance write runs. Pins: the watchdog selftest
+  S18-S25 (excluded / corrupt / dead-pid / stale-age / down-class /
+  space-owner / oversized-owner / tab-owner) +
+  tests/test_maza_indexer_maintenance_marker.py
+  (24 tests incl. the store integration and the CLI lifecycle); three
+  mutation probes prove they bite (dropping the store acquire fails the
+  store pin; disabling the exclusion call fails 8 selftest asserts;
+  dropping the bash owner validation fails 3 selftest asserts — the r1
+  judge blocker shape, now mirrored in both languages, both directions:
+  r2 caught the tab-owner asymmetry, fixed by rejecting ALL whitespace
+  in parse_marker).
 
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all

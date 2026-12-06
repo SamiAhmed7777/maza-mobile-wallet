@@ -563,10 +563,24 @@ runs:
 - **Or pace the run externally.** For very large databases, run windows
   of a few minutes with the unit's own writer idle between them (the
   45s-on / 75s-off systemd-timer pacer pattern used on production
-  2026-12-05/06), and pause the stall watchdog while a multi-minute
-  sampled-height integrity check or a backfill window is legitimately
-  in flight — the watchdog's age threshold cannot tell "stalled" from
-  "slow on purpose" (see DECISIONS.md D23/D24).
+  2026-12-05/06). Since M35-b you no longer pause the stall watchdog by
+  hand: every maintenance writer (`--backfill-utxos`,
+  `--backfill-inscriptions`, and the store's multi-minute sampled-height
+  integrity check) holds an exclusion marker
+  `<datadir>/maintenance-write.marker` (`owner=<name> pid=<pid>
+  started=<epoch>`, written by `maza_indexer/maintenance.py`) for the
+  duration of its run, and the watchdog EXCLUDES the crawler-stall heal
+  while that marker is valid.  The fail-safe direction is toward
+  HEALING: an unreadable or corrupt marker, a creating-pid that no
+  longer runs (a killed writer), or an age past
+  `MAZA_INDEXER_MARKER_MAX_AGE_SECS` (default 6h) all heal normally, so
+  a crashed writer cannot wedge the watchdog off.  The exclusion covers
+  the crawler-stall class only — a probe-down service heals even while a
+  maintenance write runs.  The watchdog selftest (S18-S25: valid-marker
+  exclusion, corrupt, dead-pid, stale-age, down-class, space-owner,
+  oversized-owner, tab-owner) and
+  `tests/test_maza_indexer_maintenance_marker.py` pin both sides (see
+  DECISIONS.md D23/D24).
 
 Verify a migration's effect read-only afterwards: the readiness marker
 and counters are served by `/health` (`inscriptions_ready`, row counts),

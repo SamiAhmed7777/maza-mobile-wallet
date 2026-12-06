@@ -95,6 +95,7 @@ run_wd() { # run_wd <tag> — scenario dirs + env, then run the watchdog once
   MAZA_WATCHDOG_READINESS_POLLS="${RP:-2}" \
   MAZA_WATCHDOG_DOUBLE_PROBE_SECS="${DP:-0}" \
   MAZA_INDEXER_LAT_SAMPLES="${LS:-50}" \
+  MAZA_INDEXER_EXCLUSIVE_MARKER="$sd/marker" \
   PATH="$STUB:$PATH" \
     bash "$WATCHDOG" >> "$lg.out" 2>&1
   echo "$?"
@@ -281,6 +282,102 @@ rc=$(run_wd s17)
 [ "$rc" = "0" ] && ok "S17 exit 0" || bad "S17 exit code $rc"
 assert_log_contains "$WORK/s17/log" "HEAL-OK" "S17 explicit-null readiness declares recovery"
 [ "$(cat "$WORK/s17/state/heal-streak" 2>/dev/null)" = "0" ] && ok "S17 streak reset on real recovery" || bad "S17 streak=$(cat "$WORK/s17/state/heal-streak" 2>/dev/null)"
+
+# --- S18-S25 (M35-b): the exclusive-maintenance marker --------------------------
+# The watchdog cannot tell "stalled" from "slow on purpose": a backfill CLI
+# or the store's sampled-height integrity check legitimately holds the
+# crawler still for minutes (2026-12-05 doom loop: 7 heal-restarts
+# mid-check, each cancelling the all-or-nothing window).  A VALID marker
+# excludes the stall heal; EVERY OTHER marker state fails safe toward
+# healing.  run_wd pins MAZA_INDEXER_EXCLUSIVE_MARKER to $sd/marker, so
+# every pre-M35-b scenario (S5 especially) runs with NO marker = the
+# unchanged-behavior pin, hermetically.
+write_marker() { # write_marker <path> <owner> <pid> <started>
+  printf 'owner=%s pid=%s started=%s\n' "$2" "$3" "$4" > "$1"
+}
+
+# S18 marker present + valid + live pid -> stall EXCLUDED, no restart,
+# streak preserved (an excluded cycle is not a healthy cycle).
+seq_wd s18 stalled
+mkdir -p "$WORK/s18/state"
+echo 2 > "$WORK/s18/state/heal-streak"
+write_marker "$WORK/s18/state/marker" "backfill-inscriptions" "$$" "$(date +%s)"
+rc=$(run_wd s18)
+[ "$rc" = "0" ] && ok "S18 exit 0" || bad "S18 exit code $rc"
+assert_log_contains "$WORK/s18/log" "EXCLUDED maintenance write in progress owner=backfill-inscriptions" "S18 valid marker excludes the stall heal"
+assert_log_contains "$WORK/s18/log" "excluded-maintenance" "S18 OK line carries the excluded marker"
+assert_log_not_contains "$WORK/s18/log" "HEAL-START" "S18 no heal while the marker is valid"
+grep -qF "restart" "$CTRL/calls.log" && bad "S18 restart attempted while excluded" || ok "S18 no restart while excluded"
+[ "$(cat "$WORK/s18/state/heal-streak")" = "2" ] && ok "S18 streak preserved by the excluded cycle" || bad "S18 streak=$(cat "$WORK/s18/state/heal-streak")"
+
+# S19 corrupt marker -> EXCL-CORRUPT, heal happens (fail-safe toward healing).
+seq_wd s19 stalled stalled healthy
+mkdir -p "$WORK/s19/state"
+printf 'this is not the marker shape\n' > "$WORK/s19/state/marker"
+rc=$(run_wd s19)
+[ "$rc" = "0" ] && ok "S19 exit 0" || bad "S19 exit code $rc"
+assert_log_contains "$WORK/s19/log" "EXCL-CORRUPT marker content is not owner/pid/started" "S19 corrupt marker logged"
+assert_log_contains "$WORK/s19/log" "HEAL-START restart=maza-indexer.service reason=crawler-stalled" "S19 corrupt marker heals (fail-safe)"
+assert_log_contains "$WORK/s19/log" "HEAL-OK" "S19 heal OK after the corrupt marker"
+
+# S20 marker pid no longer runs (kill -9 leak) -> EXCL-STALE-DEADPID, heal.
+seq_wd s20 stalled stalled healthy
+mkdir -p "$WORK/s20/state"
+sh -c 'exit 0' & deadpid=$!
+wait "$deadpid"
+write_marker "$WORK/s20/state/marker" "crashed-writer" "$deadpid" "$(date +%s)"
+rc=$(run_wd s20)
+[ "$rc" = "0" ] && ok "S20 exit 0" || bad "S20 exit code $rc"
+assert_log_contains "$WORK/s20/log" "EXCL-STALE-DEADPID owner=crashed-writer" "S20 dead-pid marker logged"
+assert_log_contains "$WORK/s20/log" "HEAL-OK" "S20 dead-pid marker heals (leak cannot wedge the watchdog off)"
+
+# S21 marker older than the max age -> EXCL-STALE-AGE, heal.
+seq_wd s21 stalled stalled healthy
+mkdir -p "$WORK/s21/state"
+write_marker "$WORK/s21/state/marker" "old-run" "$$" "$(( $(date +%s) - 99999 ))"
+rc=$(run_wd s21)
+[ "$rc" = "0" ] && ok "S21 exit 0" || bad "S21 exit code $rc"
+assert_log_contains "$WORK/s21/log" "EXCL-STALE-AGE owner=old-run" "S21 stale-age marker logged"
+assert_log_contains "$WORK/s21/log" "HEAL-OK" "S21 stale-age marker heals"
+
+# S22 exclusion covers the STALL class only: a valid marker does NOT stop
+# the probe-down heal (a down service is an outage even during maintenance).
+seq_wd s22 down down healthy
+mkdir -p "$WORK/s22/state"
+write_marker "$WORK/s22/state/marker" "backfill-inscriptions" "$$" "$(date +%s)"
+rc=$(run_wd s22)
+[ "$rc" = "0" ] && ok "S22 exit 0" || bad "S22 exit code $rc"
+assert_log_contains "$WORK/s22/log" "HEAL-START restart=maza-indexer.service reason=probe-down" "S22 probe-down heals even with a valid marker"
+assert_log_contains "$WORK/s22/log" "HEAL-OK" "S22 probe-down heal OK with marker present"
+assert_log_not_contains "$WORK/s22/log" "EXCLUDED" "S22 no exclusion on the down class"
+
+# S23/S24 (r1 judge blocker): malformed owners must heal, not exclude —
+# bash and maintenance.py must agree on the owner contract (nonempty,
+# space-free, <= 64 chars).
+seq_wd s23 stalled stalled healthy
+mkdir -p "$WORK/s23/state"
+printf 'owner=bad owner pid=%s started=%s\n' "$$" "$(date +%s)" > "$WORK/s23/state/marker"
+rc=$(run_wd s23)
+[ "$rc" = "0" ] && ok "S23 exit 0" || bad "S23 exit code $rc"
+assert_log_contains "$WORK/s23/log" "EXCL-CORRUPT marker owner is empty or has whitespace" "S23 space-owner rejected (corrupt, not excluded)"
+assert_log_contains "$WORK/s23/log" "HEAL-OK" "S23 space-owner heals (fail-safe toward healing)"
+assert_log_not_contains "$WORK/s23/log" "EXCLUDED maintenance" "S23 space-owner never suppresses the heal"
+
+seq_wd s24 stalled stalled healthy
+mkdir -p "$WORK/s24/state"
+printf 'owner=%s pid=%s started=%s\n' "$(head -c 80 /dev/zero | tr '\0' 'x')" "$$" "$(date +%s)" > "$WORK/s24/state/marker"
+rc=$(run_wd s24)
+[ "$rc" = "0" ] && ok "S24 exit 0" || bad "S24 exit code $rc"
+assert_log_contains "$WORK/s24/log" "EXCL-CORRUPT marker owner exceeds 64 chars" "S24 oversized owner rejected"
+assert_log_contains "$WORK/s24/log" "HEAL-OK" "S24 oversized owner heals"
+
+seq_wd s25 stalled stalled healthy
+mkdir -p "$WORK/s25/state"
+printf 'owner=a\tb pid=%s started=%s\n' "$$" "$(date +%s)" > "$WORK/s25/state/marker"
+rc=$(run_wd s25)
+[ "$rc" = "0" ] && ok "S25 exit 0" || bad "S25 exit code $rc"
+assert_log_contains "$WORK/s25/log" "EXCL-CORRUPT marker owner is empty or has whitespace" "S25 tab-owner rejected (r2 mirror: Python now rejects it too)"
+assert_log_contains "$WORK/s25/log" "HEAL-OK" "S25 tab-owner heals"
 
 echo "-----"
 echo "PASS=$PASS FAIL=$FAIL"

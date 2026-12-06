@@ -23,6 +23,7 @@ import threading
 from typing import Dict, List, Optional, Tuple
 
 from .inscriptions import extract_inscriptions
+from .maintenance import ExclusiveWriteMarker
 
 _ADDR_TABLE = """
 CREATE TABLE IF NOT EXISTS addresses(
@@ -401,29 +402,47 @@ CREATE TABLE IF NOT EXISTS counters(
                 "txs": _pick(("txs",)),
             })
         blocks = norm
+        # M35-b: a window that contains a sampled height runs the
+        # budget=None integrity path -- EVERY touched address's signed-sum,
+        # minutes-long on whale addresses -- inside this transaction, which
+        # is exactly the shape the stall watchdog cannot tell from a wedged
+        # crawler (2026-12-05: heal-restarted ~7 times mid-check).  While
+        # the window holds the marker, the watchdog EXCLUDES the stall
+        # heal; absent the marker the watchdog behaves exactly as before.
+        # Cheap (non-sampled) windows write no marker.
+        sampled = (self.integrity_every == 0) or any(
+            rec["height"] % self.integrity_every == 0 for rec in blocks)
+        marker = (ExclusiveWriteMarker(self.path, "sampled-integrity-check")
+                  if sampled else None)
         with self._lock:
             c = self.conn
-            # M35(b): queue for the write lock like every other writer
-            # (the 24x5s rule in _begin_immediate_queued) instead of
-            # crashing into a systemd restart churn when a maintenance
-            # writer holds it (live 2026-12-05: a backfill batch held
-            # the lock ~10s, the 5s busy_timeout expired here,
-            # OperationalError -> exit 1 -> restart loop at ~11s
-            # cadence).  The wait is bounded; the final OperationalError
-            # still propagates loud.
-            _begin_immediate_queued(c)
+            if marker is not None:
+                marker.acquire()
             try:
-                for rec in blocks:
-                    if self._check_block_locked(
-                            c, rec["height"], rec["block_hash"], rec["txs"]):
-                        self._insert_block_locked(
-                            c, rec["height"], rec["block_hash"],
-                            rec["header_hex"], rec["merkleroot"], rec["ntx"],
-                            rec["block_time"], rec["difficulty"], rec["txs"])
-                c.execute("COMMIT")
-            except Exception:
-                c.execute("ROLLBACK")
-                raise
+                # M35(b): queue for the write lock like every other writer
+                # (the 24x5s rule in _begin_immediate_queued) instead of
+                # crashing into a systemd restart churn when a maintenance
+                # writer holds it (live 2026-12-05: a backfill batch held
+                # the lock ~10s, the 5s busy_timeout expired here,
+                # OperationalError -> exit 1 -> restart loop at ~11s
+                # cadence).  The wait is bounded; the final OperationalError
+                # still propagates loud.
+                _begin_immediate_queued(c)
+                try:
+                    for rec in blocks:
+                        if self._check_block_locked(
+                                c, rec["height"], rec["block_hash"], rec["txs"]):
+                            self._insert_block_locked(
+                                c, rec["height"], rec["block_hash"],
+                                rec["header_hex"], rec["merkleroot"], rec["ntx"],
+                                rec["block_time"], rec["difficulty"], rec["txs"])
+                    c.execute("COMMIT")
+                except Exception:
+                    c.execute("ROLLBACK")
+                    raise
+            finally:
+                if marker is not None:
+                    marker.release()
 
     def _check_block_locked(self, c, height: int, block_hash: str,
                             txs: List[dict]) -> bool:

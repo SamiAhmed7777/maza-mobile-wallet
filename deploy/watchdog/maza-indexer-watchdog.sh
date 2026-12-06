@@ -11,6 +11,12 @@
 #           serves, but ingest stopped making scheduling progress; a
 #           restart re-enters the crawl loop cleanly — ingest is
 #           idempotent, the IDX-9b same-hash skip makes re-ingest safe).
+#           EXCEPT while a valid exclusive-maintenance marker is present
+#           (M35-b): a backfill CLI or the store's sampled-height
+#           integrity check legitimately stalls the crawler for minutes,
+#           and a heal mid-check cancels the all-or-nothing window (the
+#           2026-12-05 doom loop).  Any unreadable/corrupt/stale marker
+#           fails safe toward healing.
 #   healthy -> record the probe latency into a rolling window, log the
 #           window's p95 every cycle (the "keep measuring" instrument for
 #           the RW-split + cheap-counts fixes: latency during catch-up is
@@ -77,6 +83,23 @@ DOUBLE_PROBE_SECS="${MAZA_WATCHDOG_DOUBLE_PROBE_SECS:-5}"
 MAX_CONSEC_HEALS="${MAZA_WATCHDOG_MAX_CONSEC_HEALS:-3}"
 READINESS_POLLS="${MAZA_WATCHDOG_READINESS_POLLS:-30}"
 LOG_MAX="${MAZA_WATCHDOG_LOG_MAX:-1048576}"                 # 1 MiB
+
+# M35-b: exclusive-maintenance marker, written by the indexer's slow
+# writers (the one-time backfill CLIs and Store's sampled-height
+# integrity check — see maza_indexer/maintenance.py).  While a VALID
+# marker is present the crawler-stall heal is EXCLUDED: the 2026-12-05
+# doom loop heal-restarted the unit ~7 times mid-sampled-height-check,
+# each restart cancelling the all-or-nothing window.  ANY other marker
+# state fails safe toward HEALING (the marker must never wedge the
+# watchdog off): unreadable/corrupt content, a creating-pid that no
+# longer runs (kill -9 leak), or an age past
+# MAZA_INDEXER_MARKER_MAX_AGE_SECS all heal normally.  The exclusion
+# covers the crawler-stall heal class ONLY — a probe-down service is an
+# outage even while a maintenance write runs.  The watchdog only ever
+# READS the marker; it never writes or removes it.
+EXCLUSIVE_MARKER="${MAZA_INDEXER_EXCLUSIVE_MARKER:-${MAZA_INDEXER_DATADIR:-/var/lib/maza-indexer}/maintenance-write.marker}"
+MARKER_MAX_AGE_SECS="${MAZA_INDEXER_MARKER_MAX_AGE_SECS:-21600}"
+case "$MARKER_MAX_AGE_SECS" in ''|*[!0-9]*) MARKER_MAX_AGE_SECS=21600 ;; esac
 
 STATE_DIR="${MAZA_WATCHDOG_STATE_DIR:-/var/lib/maza-indexer-watchdog}"
 LOG="${MAZA_WATCHDOG_LOG:-/var/log/maza-indexer-watchdog.log}"
@@ -307,11 +330,81 @@ age_over_stall() { # age_over_stall — 0 when AGE is set and > STALL_SECS
   awk "BEGIN{exit !($AGE > $STALL_SECS)}"
 }
 
+# --- Exclusive-maintenance exclusion (M35-b) --------------------------------------
+# Returns 0 ONLY when a valid, fresh, live-pid marker says a maintenance
+# write is in progress.  Every other outcome logs an EXCL-* reason and
+# returns 1 — fail-safe toward healing.  Pure bash (no python3), same
+# marker contract as maza_indexer/maintenance.py:
+#   owner=<name> pid=<pid> started=<unix-epoch>
+maintenance_exclusion() {
+  local line owner pid started age
+  [ -e "$EXCLUSIVE_MARKER" ] || return 1
+  line=$(head -n 1 "$EXCLUSIVE_MARKER" 2>/dev/null) || {
+    log "EXCL-UNREADABLE cannot read $EXCLUSIVE_MARKER — healing stays enabled"
+    return 1
+  }
+  # NOTE: a bracket expression cannot carry a SPACE in a bash case
+  # pattern ([! ] is a syntax error), so the shape check is the loose
+  # glob below; strictness comes from the digit validations that follow
+  # (owner is log-only and never contains a space from the writers).
+  case "$line" in
+    owner=*\ pid=*\ started=*)
+      owner="${line%% pid=*}"; owner="${owner#owner=}"
+      pid="${line#* pid=}"; pid="${pid%% started=*}"
+      started="${line##* started=}"
+      ;;
+    *)
+      log "EXCL-CORRUPT marker content is not owner/pid/started — healing stays enabled"
+      return 1 ;;
+  esac
+  # The case glob accepts digits-then-anything ([0-9]* is ONE digit plus
+  # any chars); require ALL-digits so a corrupt field gets the CORRUPT
+  # reason, not a bogus dead-pid line.
+  case "$pid" in ''|*[!0-9]*)
+    log "EXCL-CORRUPT marker pid is not numeric — healing stays enabled"; return 1 ;; esac
+  case "$started" in ''|*[!0-9]*)
+    log "EXCL-CORRUPT marker started is not numeric — healing stays enabled"; return 1 ;; esac
+  # Owner must mirror maza_indexer/maintenance.py's contract (nonempty,
+  # space-free, <= 64 chars).  Without this, a corrupt line like
+  # "owner=bad owner pid=<live> started=<now>" parsed as a VALID marker
+  # on the bash side and suppressed healing — the r1 judge blocker.
+  case "$owner" in
+    ''|*[[:space:]]*)
+      log "EXCL-CORRUPT marker owner is empty or has whitespace — healing stays enabled"
+      return 1 ;;
+  esac
+  if [ "${#owner}" -gt 64 ]; then
+    log "EXCL-CORRUPT marker owner exceeds 64 chars — healing stays enabled"
+    return 1
+  fi
+  # kill -0 needs the target's existence, not signalling rights — the
+  # watchdog runs as root (same assumption as its systemctl restart).
+  if ! kill -0 "$pid" 2>/dev/null; then
+    log "EXCL-STALE-DEADPID owner=$owner pid=$pid no longer runs — healing stays enabled"
+    return 1
+  fi
+  age=$(( $(date +%s) - started ))
+  if [ "$age" -gt "$MARKER_MAX_AGE_SECS" ]; then
+    log "EXCL-STALE-AGE owner=$owner age=${age}s > ${MARKER_MAX_AGE_SECS}s — healing stays enabled"
+    return 1
+  fi
+  log "EXCLUDED maintenance write in progress owner=$owner pid=$pid age=${age}s — no stall heal"
+  return 0
+}
+
 # --- Main cycle -------------------------------------------------------------------
 do_indexer() {
   if probe_health; then
     record_sample "$LAT_MS"
     if [ "$AGE_PARSED" = "1" ] && [ -n "$AGE" ] && age_over_stall; then
+      if maintenance_exclusion; then
+        # M35-b: an excluded cycle is NOT a healthy cycle (the crawler is
+        # stalled and known-slow on purpose), so the heal streak is
+        # deliberately NOT reset — when the marker clears, a still-stalled
+        # crawler heals and escalation still bounds it.
+        log "OK code=200 lat=${LAT_MS}ms p95=$(samples_p95)ms h=${HEIGHT:-?} age=$(age_label)s samples=$(samples_count) excluded-maintenance"
+        return 0
+      fi
       log "WARN crawler age ${AGE}s > ${STALL_SECS}s (h=${HEIGHT:-?}) — double-probe before stall heal"
       sleep "$DOUBLE_PROBE_SECS"
       if is_ready_probe "crawler-stalled"; then

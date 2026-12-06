@@ -17,6 +17,7 @@ import threading
 from .api import IndexerApp, serve
 from .config import IndexerConfig
 from .ingest import Ingestor, MempoolPoller, ReorgAbort
+from .maintenance import ExclusiveWriteMarker
 from .mempool import DEFAULT_POLL_SECONDS
 from .rpc import JsonRpcClient
 from .store import Store, verify_integrity_readonly
@@ -107,7 +108,12 @@ def _backfill_utxos(cfg: IndexerConfig, batch: int) -> int:
         def _progress(n, rowid):
             print(f"utxo backfill: {n} rows, through outputs.rowid {rowid}",
                   file=sys.stderr)
-        n = store.backfill_output_addresses(batch=batch, progress=_progress)
+        # M35-b: the marker tells the stall watchdog this crawler-stall
+        # window is a maintenance write, not a wedged crawler (fail-safe:
+        # unreadable/corrupt/stale markers heal normally).
+        with ExclusiveWriteMarker(cfg.db_path, "backfill-utxos"):
+            n = store.backfill_output_addresses(batch=batch,
+                                                progress=_progress)
         print(f"utxo index built: {n} rows inserted")
     finally:
         store.close()
@@ -130,7 +136,13 @@ def _backfill_inscriptions(cfg: IndexerConfig, batch: int) -> int:
             print(f"inscriptions backfill: {n} rows, through txs.rowid"
                   f" {rowid}", file=sys.stderr)
 
-        n = store.backfill_inscriptions(batch=batch, progress=_progress)
+        # M35-b: the marker tells the stall watchdog this crawler-stall
+        # window is a maintenance write, not a wedged crawler (fail-safe:
+        # unreadable/corrupt/stale markers heal normally).  The lifecycle
+        # rides THIS process (D24 M35-b pointer): killed mid-run, the
+        # stale marker ages out and healing resumes.
+        with ExclusiveWriteMarker(cfg.db_path, "backfill-inscriptions"):
+            n = store.backfill_inscriptions(batch=batch, progress=_progress)
         print(f"inscriptions backfill complete: {n} rows inserted")
     finally:
         store.close()

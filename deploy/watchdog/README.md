@@ -29,6 +29,24 @@ age = null (crawler never ran in this process) or an unparsable body ->
 NO stall eval that cycle. The stall heal restarts a service whose ingest
 is idempotent (IDX-9b same-hash skip), so a restart mid-catch-up is safe.
 
+### Indexer watchdog: the exclusive-maintenance marker (M35-b)
+
+One stall shape is NOT healable: a maintenance write that legitimately
+holds the crawler still for minutes (the one-time backfill CLIs, the
+store's sampled-height integrity check). Restarting the unit mid-check
+cancels the all-or-nothing window — the 2026-12-05 doom loop. Those
+writers now hold an exclusion marker
+`<datadir>/maintenance-write.marker` (`owner=<name> pid=<pid>
+started=<epoch>`, `maza_indexer/maintenance.py`) for the duration of the
+slow work; while it is VALID the stall heal is EXCLUDED (logged
+`EXCLUDED ...`, heal streak deliberately NOT reset). Every other marker
+state fails safe toward healing: `EXCL-UNREADABLE`, `EXCL-CORRUPT`,
+`EXCL-STALE-DEADPID` (a killed writer's leak), `EXCL-STALE-AGE` (older
+than `MAZA_INDEXER_MARKER_MAX_AGE_SECS`, default 6h) all heal normally.
+The exclusion covers the crawler-stall class only — a probe-down service
+heals even while a maintenance write runs (S22). The watchdog only ever
+reads the marker; it never writes or removes it.
+
 The indexer watchdog also logs the probe latency's p95 over a rolling
 50-sample window every cycle (`OK code=200 lat=..ms p95=..ms h=.. age=..
 samples=..`) — the keep-measuring instrument for the RW-split + cheap-counts
