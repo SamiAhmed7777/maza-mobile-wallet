@@ -187,6 +187,18 @@ CREATE TABLE IF NOT EXISTS output_addresses(
   PRIMARY KEY(address, txid, vout))""")
         c.execute("CREATE INDEX IF NOT EXISTS output_addresses_live"
                   " ON output_addresses(address, spent_height)")
+        # Spend-path index (live-wedge fix 2026-12-05): the ingest spend
+        # UPDATE below keys on (txid, vout), but the table's PK leads with
+        # address and the only index led with (address, spent_height), so
+        # EVERY spent input full-scanned the table (13.3M rows on the live
+        # db, 100% CPU for ~19h; the stall watchdog's heal-restart then
+        # cancelled the all-or-nothing window on every heal = doom loop).
+        # Bootstrap runs at every open, so this one line migrates existing
+        # dbs in place (fresh ones get it at creation); on an existing big
+        # db the FIRST open after upgrade builds it (197.8s measured on
+        # 13.3M rows) -- same one-time cost class as the counters backfill.
+        c.execute("CREATE INDEX IF NOT EXISTS output_addresses_txid_vout"
+                  " ON output_addresses(txid, vout)")
         c.execute("""
 CREATE TABLE IF NOT EXISTS addr_tx(
   address TEXT NOT NULL,

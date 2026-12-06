@@ -999,6 +999,43 @@ mempool.py's docstring and the explorer docs).
   the poll thread; pinned by
   `tests/test_maza_indexer_mempool_wiring.py`).
 
+## D23 — Spend-path index + integrity-check/watchdog design tradeoff (added 2026-12-05)
+
+Recorded 2026-12-05 after the LIVE crawl wedge (M34; the defect predates the
+2026-12-06-011730 release — the pre-deploy release had ground through the same
+grind for ~19h, growing a 1.18 GB WAL).
+
+- **Defect class:** `_insert_block_locked`'s spend-path
+  `UPDATE output_addresses SET spent_height=? WHERE txid=? AND vout=?` has no
+  index on its WHERE keys — the table PK leads with `address` and the only
+  index was `(address, spent_height)` (built for the UTXO read) — so every
+  spent input FULL-SCANNED the table: measured 100% CPU 25+ min on ONE window
+  at 13.3M rows, cursor ~1111 blocks behind, ~19h of grind total. Tiny-store
+  tests cannot see a cost class; the pin is an EXPLAIN QUERY PLAN regression
+  (`tests/test_maza_indexer_spend_path_index.py`): SEARCH ... USING
+  INDEX output_addresses_txid_vout, never SCAN.
+- **Fix:** schema bootstrap gains `CREATE INDEX IF NOT EXISTS
+  output_addresses_txid_vout ON output_addresses(txid, vout)`. Bootstrap runs
+  at every open, so the same line migrates EXISTING dbs in place (fresh ones
+  get it at creation) — the counters-backfill pattern: a one-time open-time
+  cost (197.8s measured on the live 13.3M-row db) for a permanently correct
+  plan. THE RULE: before any schema change touches a table the write path
+  UPDATEs, pin the query with EXPLAIN QUERY PLAN on a live-db-shaped fixture.
+- **DESIGN TENSION, stated explicitly:** the write-time integrity check at a
+  sampled height (`MAZA_INDEXER_INTEGRITY_EVERY`=200 -> budget=None) verifies
+  EVERY touched address's signed sum, and whale address histories cost
+  O(rows) disk-bound seconds each — a sampled-height check CAN legitimately
+  exceed the stall watchdog's 300s threshold while it is working correctly.
+  When it does, a heal-restart CANCELS the all-or-nothing window
+  transaction and replays it from scratch — with the spend path UNindexed
+  that replay re-ran the full scans forever (the doom loop observed live
+  2026-12-05, heals ~10 min apart); WITH the spend path indexed a cancelled
+  window replays fast (a full window committed in seconds once the index
+  existed), so the watchdog now costs a bounded redo instead of a doom loop.
+  Operators during catch-up: pause the watchdog timer while known
+  multi-minute sampled-height checks run (live procedure 2026-12-05), and
+  expect the sampled check to pause the crawl for minutes on whale blocks.
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation
