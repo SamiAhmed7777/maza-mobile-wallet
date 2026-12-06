@@ -92,5 +92,53 @@ class TestPublicSurfaces(unittest.TestCase):
             text, r"if\s*\(\s*!\s*BuildMode\.PUBLIC\s*\)\s*root\.addView\(net")
 
 
+class TestPublicMoneyIsIntegerSats(unittest.TestCase):
+    """Judge polish (adoption round 06fffc2): the public money path carries
+    integer sats end to end; doubles exist only at the format boundary."""
+
+    def test_public_balance_sums_integer_sats(self):
+        text = _read(SRC, "SelfCustody.java")
+        start = text.index("private void refreshPublic()")
+        end = text.index("private JSONObject publicBatch()")
+        body = text[start:end]
+        self.assertIn("balanceSats = Math.addExact(balanceSats, rowSats(u))",
+                      body)
+        self.assertNotIn('optDouble("amount"', body)
+        self.assertIn("balanceSats / (double) COIN", body)
+
+    def test_row_sats_prefers_indexer_value_sats(self):
+        text = _read(SRC, "SelfCustody.java")
+        m = re.search(
+            r"private static long rowSats\(JSONObject u\) \{.*?\n    \}",
+            text, re.S)
+        self.assertIsNotNone(m)
+        if m is None:  # pragma: no cover - narrows the type for checkers
+            return
+        body = m.group(0)
+        self.assertIn('optLong("value_sats"', body)
+        # Exactly ONE Math.round(optDouble(...)) conversion may exist in the
+        # file - the bench-row fallback inside rowSats itself.
+        self.assertEqual(
+            len(re.findall(r'Math\.round\(u\.optDouble\("amount"', text)), 1)
+        self.assertIn('Math.round(u.optDouble("amount"', body)
+
+    def test_spend_selection_and_inputs_read_integer_sats(self):
+        text = _read(SRC, "SelfCustody.java")
+        self.assertRegex(text, r"Long\.compare\(rowSats\(y\), rowSats\(x\)\)")
+        self.assertRegex(text, r"long value = rowSats\(u\);")
+        self.assertNotRegex(
+            text, r"Double\.compare\(\s*\n?\s*y\.optDouble\(\"amount\"")
+
+    def test_history_array_is_ascending_and_render_is_newest_first(self):
+        # flattenTxs sorts ascending by the (height, txid) key...
+        self.assertRegex(
+            _read(SRC, "SelfCustody.java"),
+            r'byTx\.put\(String\.format\(java\.util\.Locale\.US, "%010d\|%s"')
+        # ...and applyRefresh walks the array END-first.
+        self.assertRegex(
+            _read(SRC, "SelfCustody.java"),
+            r"for \(int i = txs\.length\(\) - 1; i >= 0; i--\)")
+
+
 if __name__ == "__main__":
     unittest.main()

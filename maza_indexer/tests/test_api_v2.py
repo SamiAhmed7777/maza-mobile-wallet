@@ -328,6 +328,21 @@ class TestParseMempoolVerbose(unittest.TestCase):
         raw = {"aabb" * 16: "not-a-dict"}
         self.assertEqual(parse_mempool_verbose(raw), [])
 
+    def test_legacy_top_level_fee_fallback(self):
+        # Older nodes put fee directly at the top level instead of fees.base.
+        raw = {
+            "ccdd" * 16: {"size": 180, "fee": 0.00002},
+        }
+        entries = parse_mempool_verbose(raw)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["fee_sats"], 2000)
+
+    def test_ingest_uses_the_canonical_copy(self):
+        # Judge polish (adoption 06fffc2): one parse_mempool_verbose, no
+        # drifting duplicate definitions.
+        from maza_indexer import ingest
+        self.assertIs(ingest.parse_mempool_verbose, parse_mempool_verbose)
+
 
 if __name__ == "__main__":
     unittest.main()

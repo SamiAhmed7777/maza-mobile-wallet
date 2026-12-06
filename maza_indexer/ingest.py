@@ -37,6 +37,7 @@ from typing import Callable, Dict, Optional
 
 from . import config as config_mod
 from .hashutil import base58check_encode, double_sha256, hash160
+from .mempool import parse_mempool_verbose
 from .rpc import JsonRpcClient, RpcError
 from .store import Store
 
@@ -507,32 +508,3 @@ class MempoolPoller:
             except Exception as exc:
                 self.mempool.mark_error(str(exc))
             self._stop.wait(self.poll_seconds)
-
-
-def parse_mempool_verbose(raw: dict) -> list:
-    """Parse getrawmempool verbose=true response into entry dicts.
-
-    Bitcoin-family getrawmempool verbose returns {txid: {size, fees, ...}}.
-    Fee arrives as decimal MAZA; convert to sats exactly.
-    """
-    from decimal import Decimal
-    SATS = Decimal(100000000)
-    entries = []
-    if not isinstance(raw, dict):
-        return entries
-    for txid, info in raw.items():
-        if not isinstance(info, dict):
-            continue
-        fee_obj = info.get("fees")
-        if isinstance(fee_obj, dict):
-            fee_dec = Decimal(str(fee_obj.get("base", 0)))
-        else:
-            # Older nodes may put fee directly
-            fee_dec = Decimal(str(info.get("fee", 0)))
-        fee_sats = int(fee_dec * SATS)
-        entries.append({
-            "txid": txid,
-            "size": int(info.get("size", 0)),
-            "fee_sats": fee_sats,
-        })
-    return entries

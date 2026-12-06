@@ -13,4 +13,9 @@ export PYTHONDONTWRITEBYTECODE=1
 if [ "$#" -gt 0 ]; then
   exec python3 -m unittest "$@"
 fi
-exec python3 -m unittest discover -s tests
+# Two-stage gate: the core suite first, then the indexer v2 API tests
+# (maza_indexer/tests) so the standard entry point covers both roots
+# (judge polish, adoption round 06fffc2). A failing stage aborts (set -e);
+# the exit code is the LAST stage's.
+python3 -m unittest discover -s tests
+exec python3 -m unittest discover -s maza_indexer/tests -t .

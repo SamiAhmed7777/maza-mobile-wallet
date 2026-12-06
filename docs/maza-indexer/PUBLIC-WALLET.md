@@ -67,9 +67,11 @@ Done and green in this changeset:
   exists yet). The bench build keeps the old harness unchanged.
 - **Live deployment (2026-12-04)**: the public endpoint serves the v1 routes - `/indexer/health` 200, `/api/price` 200 with no token, `/api/v1/utxos/<funded>` 200 (balance matches the node), `/api/v1/wallet` batch 200, `/api/v1/qr/<addr>` 200 PNG, relay answers 400 on junk. Transcript: `docs/maza-indexer/LIVE-VERIFY-2026-12-04.txt`. The one-time UTXO index build inserted 13,333,002 rows; the three largest node addresses matched the indexer exactly.
 - **Measured**: `bash run-tests.sh` (repo root; it cds to its own tree, so
-  any copy works) -> **971 tests OK (skipped=4)**, 2026-12-04. The suite
+  any copy works) -> **980 tests OK (skipped=4) + 28 indexer v2 API tests
+  OK**, 2026-12-05 (run-tests.sh discovers both roots). The suite
   binds loopback HTTP servers on 127.0.0.1:0, so the environment must permit
-  loopback sockets. APKs: bench and public debug both build; the release
+  loopback sockets. APKs: bench and public debug both build (595,129 bytes
+  each, 2026-12-05); the release
   line is 1.2.3 (versionCode 7), release-signed, sha256 ea99ab85b56547858ddc2401efbc8c0e69af88e232da4b4d4ccd178a754c7f21.
 
 Still open, and why:

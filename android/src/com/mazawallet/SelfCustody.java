@@ -733,12 +733,14 @@ public final class SelfCustody {
                 JSONObject batch = publicBatch();
                 final JSONArray utxos = flattenUtxos(batch);
                 final JSONArray txs = flattenTxs(batch);
-                double balance = 0;
+                // Balance math is integer-sats end to end; the double
+                // exists only at the format boundary (applyRefresh's fmt).
+                long balanceSats = 0;
                 for (int i = 0; i < utxos.length(); i++) {
                     JSONObject u = utxos.optJSONObject(i);
-                    if (u != null) balance += u.optDouble("amount", 0);
+                    if (u != null) balanceSats = Math.addExact(balanceSats, rowSats(u));
                 }
-                final double b = balance;
+                final double b = balanceSats / (double) COIN;
                 final GapScan scan = computeGapScan(utxos, txs);
                 ui.post(() -> {
                     applyRefresh(b, utxos, txs, scan);
@@ -761,6 +763,16 @@ public final class SelfCustody {
                         "/indexer/api/v1/wallet", body));
         if (r.code != 200) throw new IOException("indexer HTTP " + r.code);
         return r.json();
+    }
+
+    /** Integer-sat read for one UTXO row. Indexer rows carry value_sats
+     *  (exact long); bench-shaped rows carry only the legacy double
+     *  amount, converted once here at the edge. Everything downstream in
+     *  the money path (balance sums, selection, signed input values)
+     *  stays integer. */
+    private static long rowSats(JSONObject u) {
+        if (u.has("value_sats")) return u.optLong("value_sats", 0);
+        return Math.round(u.optDouble("amount", 0) * COIN);
     }
 
     /** Indexer UTXOs -> the bench-shaped rows (amount in MAZA, confirmations). */
@@ -798,7 +810,12 @@ public final class SelfCustody {
         return out;
     }
 
-    /** Indexer history -> the bench-shaped rows, newest first, deduped by txid. */
+    /** Indexer history -> the bench-shaped rows, deduped by txid (a
+     *  self-transfer shows once, keeping the row with the largest |value|
+     *  - one history line, not the netted sum). The ARRAY is oldest-first:
+     *  sorted by the ascending "%010d|txid" (height, txid) key below.
+     *  NEWEST-FIRST is a RENDER property: applyRefresh walks this array
+     *  END-first, so the screen reads newest first. */
     private JSONArray flattenTxs(JSONObject batch) {
         java.util.TreeMap<String, JSONObject> byTx = new java.util.TreeMap<>();
         java.util.Map<String, Long> absSats = new java.util.HashMap<>();
@@ -1067,9 +1084,9 @@ public final class SelfCustody {
                 if (u != null && u.optInt("confirmations", 0) > 0) confirmed.add(u);
             }
         }
-        // Largest-first input selection.
-        confirmed.sort((x, y) -> Double.compare(
-                y.optDouble("amount", 0), x.optDouble("amount", 0)));
+        // Largest-first input selection, in integer sats (the double
+        // amount never takes part in selection or signing).
+        confirmed.sort((x, y) -> Long.compare(rowSats(y), rowSats(x)));
 
         // M10: size-based fee (crypto/FeePolicy.java - the MazaCore
         // GetMinimumFee cold-start mirror: fallback 10000 sat/kB floored
@@ -1094,7 +1111,7 @@ public final class SelfCustody {
                     throw new IllegalArgumentException(
                             "Cannot sign for watched address " + address);
                 }
-                long value = Math.round(u.optDouble("amount", 0) * COIN);
+                long value = rowSats(u);
                 inputs.add(new TxBuilder.Input(
                         hexToBytes(u.optString("txid", "")), u.optInt("vout", 0),
                         Bip44Maza.p2pkhScript(key), value));

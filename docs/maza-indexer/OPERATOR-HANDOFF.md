@@ -50,10 +50,26 @@ bottom as history, not as open items.**
     # package: name='com.mazawallet' versionCode='7' versionName='1.2.3'
     /opt/android-sdk/build-tools/34.0.0/apksigner verify --print-certs \
         android/releases/maza-wallet-v1.2.3.apk
-    bash run-tests.sh          # 971 tests OK (skipped=4)
+    bash run-tests.sh          # 980 tests OK (skipped=4) + 28 v2 API tests OK
 
 The APK itself is not bundled in text artifacts (it is a binary); the three
 commands above are the verifiable record of what it is.
+
+## Delivery record (per build)
+
+Judge polish (adoption round 06fffc2): every build's delivery status on one
+record, so the release line's history stays auditable. "Delivered" = sent
+into the MAZA Skunkworks thread (or the M6 download channel) with evidence;
+every other state says so.
+
+| Build | versionCode | Delivery status |
+|---|---|---|
+| v1.1.0 | 3 | Delivered via the M6 download channel (`/apk/maza-wallet-v1.1.0.apk` + dedicated password DM'd, msg 70023, 2026-11-25). |
+| v1.2.0 | 4 | Delivered to the group, message 8849 (2026-12-04); the launch crash was reported against it (messages 8849, 8906). Superseded same day. |
+| v1.2.1 / v1.2.2 | 5 / 6 | Never delivered - blocked by their own diagnostic screen (see History 2); superseded in place. |
+| v1.2.3 | 7 | Delivered + announced, message 8998 (2026-12-05); under acceptance walk with the tester (steps 2-6 pending, DEVICE-TEST-2026-12-04.md). |
+| v1.2.4 / v1.2.5 / v1.2.6 | 8 / 9 / 10 | NOT delivered (no record; intermediate diagnostic builds, 19:31-19:59 PST 2026-12-04). |
+| v1.2.7 | 11 | NOT delivered (latest build of the adopted public-wallet tree, 2026-12-04 20:15 PST; the next delivery rides the tester window + Payu's beta-width gate). |
 
 ## Operational notes
 

@@ -129,6 +129,11 @@ def parse_mempool_verbose(raw: dict) -> List[dict]:
 
     Bitcoin-family getrawmempool verbose returns {txid: {size, fees, ...}}.
     Fee arrives as decimal MAZA; convert to sats exactly.
+
+    CANONICAL COPY (judge polish, adoption round 06fffc2): ingest.py's
+    poller imports this function; the older duplicate in ingest.py carried
+    a legacy top-level "fee" fallback this version now carries too, so the
+    two can no longer drift.
     """
     from decimal import Decimal
     SATS = Decimal(100000000)
@@ -138,7 +143,12 @@ def parse_mempool_verbose(raw: dict) -> List[dict]:
     for txid, info in raw.items():
         if not isinstance(info, dict):
             continue
-        fee_dec = Decimal(str(info.get("fees", {}).get("base", 0)))
+        fee_obj = info.get("fees")
+        if isinstance(fee_obj, dict):
+            fee_dec = Decimal(str(fee_obj.get("base", 0)))
+        else:
+            # Older nodes may put fee directly at the top level.
+            fee_dec = Decimal(str(info.get("fee", 0)))
         fee_sats = int(fee_dec * SATS)
         entries.append({
             "txid": txid,

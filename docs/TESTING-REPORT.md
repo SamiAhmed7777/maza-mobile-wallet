@@ -4,10 +4,11 @@ AUTHORITATIVE RESULTS: section 1.0 (merged tree). Sections 1.2-1.6 are
 the writing lane's per-lane measurements at base 361af1c and are marked
 SUPERSEDED; do not cite them as current.
 
-CURRENT MEASUREMENT (2026-12-04, public-wallet changeset): `bash
-run-tests.sh` (repo root; the script cds to its own tree) -> 971 tests OK
-(skipped=4), run on the final bytes; `android/selftest.sh` 375/375; bench,
-public and release APKs all build (release 1.2.3, versionCode 7). The suite
+CURRENT MEASUREMENT (2026-12-05, M33 polish-fold changeset): `bash
+run-tests.sh` (repo root; the script cds to its own tree) -> 980 tests OK
+(skipped=4) + 28 indexer v2 API tests OK (run-tests.sh now discovers both
+roots), run on the final bytes; `android/selftest.sh` 375/375; bench and
+public APKs both build SIGNED OK (595,129 bytes each). The suite
 binds loopback sockets (127.0.0.1:0), so it needs an environment that
 permits loopback. The counts quoted in the sections below are historical
 transcripts of their own dates and are NOT the current total.

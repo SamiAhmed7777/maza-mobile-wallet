@@ -9,12 +9,32 @@ cursor to height-1, and exits -- the next `run` re-crawls from there.
 import argparse
 import json
 import sys
+import threading
 
 from .api import IndexerApp, serve
 from .config import IndexerConfig
-from .ingest import Ingestor, ReorgAbort
+from .ingest import Ingestor, MempoolPoller, ReorgAbort
+from .mempool import DEFAULT_POLL_SECONDS
 from .rpc import JsonRpcClient
 from .store import Store, verify_integrity_readonly
+
+
+def _start_mempool_poller(rpc, app, poll_seconds: float = DEFAULT_POLL_SECONDS):
+    """Start the best-effort mempool poll thread when an RPC is configured.
+
+    Judge polish (adoption round 06fffc2): IndexerApp constructs MempoolStore
+    when an rpc is present, but nothing spawned the poll thread, so
+    /api/v2/mempool/summary would report count 0 forever. Returns the
+    (thread, poller) pair, or None when there is no RPC (offline
+    store-only commands) or the app has no mempool store.
+    """
+    if rpc is None or getattr(app, "mempool_store", None) is None:
+        return None
+    poller = MempoolPoller(rpc, app.mempool_store, poll_seconds=poll_seconds)
+    thread = threading.Thread(target=poller.run, daemon=True,
+                              name="mempool-poll")
+    thread.start()
+    return thread, poller
 
 
 def _verify_integrity(cfg: IndexerConfig, limit, min_rows) -> int:
@@ -92,8 +112,6 @@ def _backfill_utxos(cfg: IndexerConfig, batch: int) -> int:
 
 
 def _run(cfg: IndexerConfig) -> int:
-    import threading
-
     store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
                   integrity_max_rows=cfg.integrity_max_rows,
                   integrity_checks_per_block=cfg.integrity_checks_per_block)
@@ -104,12 +122,17 @@ def _run(cfg: IndexerConfig) -> int:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"maza-indexer serving on {cfg.host}:{cfg.port}, "
           f"crawling {cfg.rpc_url}", file=sys.stderr)
+    mp = _start_mempool_poller(rpc, app)
+    if mp is not None:
+        print("mempool polling started (15s cadence)", file=sys.stderr)
     try:
         ingestor.run()
     except ReorgAbort as exc:
         print(f"ABORT: {exc}", file=sys.stderr)
         return 1
     finally:
+        if mp is not None:
+            mp[1].stop()
         server.shutdown()
         store.close()
     return 0
