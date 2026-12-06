@@ -1146,7 +1146,8 @@ shows the indexer's inscription surface read-only:
   (retry row, client route, parse-to-empty-on-error, guarded chip
   insertion via indexOfChild, holder extraction).
 
-## D26 — Quantum-hygiene spend warnings (QUANT-1, added 2026-12-06)
+## D26 — Quantum-hygiene wallet defaults (QUANT-1 spend warnings +
+QUANT-2 consolidation prompt, added 2026-12-06)
 
 Sami ask 2026-12-04 (client-side UX; NO policy gate - zero consensus
 impact, no fee/confirmation/URI parameter touched). The wallet WARNs
@@ -1182,12 +1183,29 @@ user can always confirm and send anyway:
 - Auto-fresh receive display (the item's other half) was ALREADY
   shipped by M11-i: applyGapScan advances the receive display off a
   used address and NEXT never lands on one (GapPolicy.nextAfter).
-- UTXO consolidation prompt (exposed-key cleanup suggestion) is the
-  filed follow-up QUANT-2 - NOT part of this change.
+- UTXO consolidation prompt (QUANT-2, SHIPPED 2026-12-06): an EXPOSED
+  address (in the persisted spent-from set) that accumulates MORE than
+  `QuantumPolicy.CONSOLIDATE_MIN_UTXOS` SMALL outputs (<=
+  `QuantumPolicy.CONSOLIDATE_SMALL_SATS`) earns the advise-only
+  consolidation suggestion - ONCE per session (memory-only guard, set
+  before the dialog shows, so the 15 s poll never re-nags). Both
+  constants are ENGINEERING CHOICES recorded here (this bullet), not
+  coin policy: N = 3 (four or more small outputs on one exposed key
+  reads as accumulation), SMALL = 10000000 sats = 0.1 MAZA (at the
+  inherited ~10 sat/byte rate moving an input costs ~2k sats, so a
+  0.1 MAZA output pays a visible fraction of its own value in fee;
+  stays above FeePolicy's 546-sat dust threshold - a small output is
+  still worth sweeping, unlike dust which folds into the fee). The
+  prompt rides the refresh surfaces (no added network call), counts
+  integer sats via rowSats, logs one count-only AppLog line, NEVER
+  blocks a send and moves NOTHING - the actual consolidation is a
+  normal self-custody send the user confirms.
 - Pins: crypto/QuantumPolicy.java (SelfTest quantumPolicyChecks,
-  10 checks) + tests/test_quantum_policy_wiring.py wiring contract
+  14 checks incl. the QUANT-2 consolidation rows) +
+  tests/test_quantum_policy_wiring.py wiring contract
   (purity, gate-before-broadcast ordering, fail-closed bounded await,
-  spent-set lifecycle, count-only log line).
+  spent-set lifecycle, count-only log lines, the QUANT-2
+  advise-only/session-guard/no-network-call/no-send-gate contract).
 
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all

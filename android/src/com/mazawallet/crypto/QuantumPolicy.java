@@ -8,7 +8,10 @@ package com.mazawallet.crypto;
  * SelfCustody only applies the decisions. NO coin policy is touched:
  * no fee, confirmation, URI or selection parameter changes here; the
  * policy only advises (a warning dialog before an otherwise-normal
- * send) and never blocks a send the user confirms.
+ * send) and never blocks a send the user confirms. QUANT-2 adds the
+ * advise-only consolidation prompt (an exposed address collecting
+ * small outputs) with the same contract: suggest once per session,
+ * never block, never move funds.
  *
  * Model, inherited from Bitcoin-family P2PKH mechanics (MazaCore
  * script/standard.cpp: a P2PKH input scriptSig carries the signature
@@ -41,6 +44,20 @@ public final class QuantumPolicy {
      *  growth; the insertion-oldest entries are dropped first). */
     public static final int SPENT_SET_MAX = 64;
 
+    /** QUANT-2: an EXPOSED address holding MORE than this many small
+     *  outputs earns the advise-only consolidation prompt (an engineering
+     *  choice, recorded in DECISIONS.md D26 - not a coin-policy bound:
+     *  the prompt only suggests; it never blocks or moves anything). */
+    public static final int CONSOLIDATE_MIN_UTXOS = 3;
+
+    /** QUANT-2: an output at or below this many sats counts as SMALL for
+     *  the consolidation prompt (an engineering choice, D26: at the
+     *  inherited ~10 sat/byte rate moving an input costs ~2k sats, so a
+     *  0.1 MAZA output pays a visible fraction of its own value in fee;
+     *  stays above FeePolicy's dust threshold - a small output is still
+     *  worth sweeping, unlike dust which folds into the fee). */
+    public static final long CONSOLIDATE_SMALL_SATS = 10000000L;
+
     private QuantumPolicy() {
     }
 
@@ -72,6 +89,35 @@ public final class QuantumPolicy {
             if (r > worst) worst = r;
         }
         return worst;
+    }
+
+    /** QUANT-2: consolidation decision for ONE address - fire the
+     *  advise-only prompt when the address holds strictly more small
+     *  outputs than CONSOLIDATE_MIN_UTXOS. smallUtxoCount < 0 is invalid. */
+    public static boolean shouldSuggestConsolidation(int smallUtxoCount) {
+        if (smallUtxoCount < 0) {
+            throw new IllegalArgumentException("smallUtxoCount < 0");
+        }
+        return smallUtxoCount > CONSOLIDATE_MIN_UTXOS;
+    }
+
+    /** QUANT-2 dialog title (advise-only; the dialog never gates a send). */
+    public static String consolidationTitle() {
+        return "Consolidation suggestion";
+    }
+
+    /** QUANT-2 dialog body. Names the hygiene fact and the suggested
+     *  action, never amounts or addresses; states plainly that nothing
+     *  is moved automatically. Never throws. */
+    public static String consolidationText() {
+        return "One of your addresses that has spent before is exposed: "
+                + "its public key is visible on-chain, and it is "
+                + "collecting several small outputs. Once quantum "
+                + "computers can break elliptic-curve signatures, small "
+                + "amounts left on such an address are the easiest ones "
+                + "to steal. Nothing is moved automatically: whenever "
+                + "you like, use the SEND tab to combine them in one "
+                + "normal send to a fresh receive address.";
     }
 
     /** Dialog title for a risk class; null for CLEAN (no dialog). */

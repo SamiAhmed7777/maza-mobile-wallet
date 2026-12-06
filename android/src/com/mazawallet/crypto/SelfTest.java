@@ -1863,6 +1863,34 @@ public final class SelfTest {
         check("quant: persisted spent-from set is bounded",
                 QuantumPolicy.SPENT_SET_MAX == 64
                         && QuantumPolicy.SPENT_SET_MAX > 0);
+
+        // QUANT-2 consolidation decision: strictly-more-than-N small
+        // outputs on one EXPOSED address earns the advise-only prompt;
+        // N itself and anything under it stay quiet.
+        check("quant: consolidation fires only ABOVE the small-output threshold",
+                !QuantumPolicy.shouldSuggestConsolidation(0)
+                        && !QuantumPolicy.shouldSuggestConsolidation(
+                                QuantumPolicy.CONSOLIDATE_MIN_UTXOS)
+                        && QuantumPolicy.shouldSuggestConsolidation(
+                                QuantumPolicy.CONSOLIDATE_MIN_UTXOS + 1));
+        boolean negConsolidateRefused = false;
+        try {
+            QuantumPolicy.shouldSuggestConsolidation(-1);
+        } catch (IllegalArgumentException e) {
+            negConsolidateRefused = true;
+        }
+        check("quant: negative small-output count refused", negConsolidateRefused);
+        check("quant: consolidation constants are sane engineering choices",
+                QuantumPolicy.CONSOLIDATE_MIN_UTXOS >= 1
+                        && QuantumPolicy.CONSOLIDATE_SMALL_SATS
+                                >= FeePolicy.dustThresholdSats());
+        check("quant: consolidation dialog advises, never moves",
+                QuantumPolicy.consolidationTitle() != null
+                        && !QuantumPolicy.consolidationTitle().isEmpty()
+                        && QuantumPolicy.consolidationText().contains("exposed")
+                        && QuantumPolicy.consolidationText().contains("fresh")
+                        && QuantumPolicy.consolidationText()
+                                .contains("Nothing is moved"));
     }
 
     private static void scanCloseChecks() {

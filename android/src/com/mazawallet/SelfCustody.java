@@ -146,6 +146,12 @@ public final class SelfCustody {
      *  writes are serialized under spentLock. */
     private final Object spentLock = new Object();
     private LinkedHashSet<String> spentFromCache = new LinkedHashSet<>();
+    /** QUANT-2: session-scoped guard so the consolidation prompt shows
+     *  at most ONCE per process lifetime (never persisted - a fresh
+     *  session may suggest again, but the 15 s poll never re-nags).
+     *  Advise-only: set BEFORE the dialog shows, so a dialog that
+     *  cannot render still cannot loop the poll. UI-thread only. */
+    private boolean consolidateSuggested;
     /** M14: last-seen watch-set balance in sats (memory-only per session;
      *  the first sample of a session never notifies - NotifyPolicy.shouldFire). */
     private volatile Long lastWatchSats;
@@ -912,6 +918,9 @@ public final class SelfCustody {
         lastWatchSats = ReceiveNotify.observeWallet(act, lastWatchSats,
                 balance, watchEcho);
         applyGapScan(scan);
+        // QUANT-2: advise-only consolidation prompt off the same surfaces
+        // (UI thread; session-scoped; never blocks, never moves funds).
+        maybeSuggestConsolidation(utxos);
         historyList.removeAllViews();
         if (txs == null || txs.length() == 0) {
             historyList.addView(label("No transactions yet", 13, pal.textSecondary(), Typeface.NORMAL));
@@ -952,6 +961,52 @@ public final class SelfCustody {
                 updateAddress("index " + recvIndex
                         + " \u00B7 moved past a used address");
             }
+        }
+    }
+
+    /** QUANT-2: the advise-only consolidation prompt. Counts the watch
+     *  book's SMALL outputs (<= QuantumPolicy.CONSOLIDATE_SMALL_SATS,
+     *  integer sats via rowSats) per EXPOSED address (in the persisted
+     *  spent-from set - its public key is on-chain); when one holds
+     *  MORE than QuantumPolicy.CONSOLIDATE_MIN_UTXOS, show the
+     *  suggestion dialog ONCE per session. NEVER blocks, never gates a
+     *  send, moves nothing: the actual consolidation is a normal
+     *  self-custody send the user confirms (D26). Runs on the UI thread
+     *  off surfaces the poll already fetched - no added network call.
+     *  The guard flips BEFORE the dialog shows, so an impossible dialog
+     *  still cannot make the 15 s poll re-nag. Count-only AppLog line
+     *  (M24: never an address or amount). */
+    private void maybeSuggestConsolidation(JSONArray utxos) {
+        if (utxos == null || consolidateSuggested) return;
+        java.util.HashMap<String, Integer> smallCounts = new java.util.HashMap<>();
+        for (int i = 0; i < utxos.length(); i++) {
+            JSONObject u = utxos.optJSONObject(i);
+            if (u == null) continue;
+            String addr = u.optString("address", "");
+            if (addr.isEmpty() || !spentFromContains(addr)) continue;
+            if (rowSats(u) > QuantumPolicy.CONSOLIDATE_SMALL_SATS) continue;
+            Integer cur = smallCounts.get(addr);
+            smallCounts.put(addr, cur == null ? 1 : cur + 1);
+        }
+        boolean earned = false;
+        for (Integer n : smallCounts.values()) {
+            if (n != null && QuantumPolicy.shouldSuggestConsolidation(n)) {
+                earned = true;
+                break;
+            }
+        }
+        if (!earned) return;
+        consolidateSuggested = true;
+        try {
+            new AlertDialog.Builder(act)
+                    .setTitle(QuantumPolicy.consolidationTitle())
+                    .setMessage(QuantumPolicy.consolidationText())
+                    .setPositiveButton("Got it", null)
+                    .show();
+            AppLog.i("consolidation suggest shown");
+        } catch (Throwable t) {
+            // No dialog possible - advise-only, stay silent; the guard
+            // still holds so the poll cannot loop on this suggestion.
         }
     }
 

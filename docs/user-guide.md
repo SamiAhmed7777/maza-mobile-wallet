@@ -109,7 +109,10 @@ A wallet without a PIN has no lock - set one.
   future quantum attacks). You can always choose **Send anyway**;
   **Cancel** aborts and nothing is broadcast. The wallet itself keeps
   your receive display on a fresh, unused address automatically
-  (DECISIONS.md D26).
+  (DECISIONS.md D26). If an address you have spent from starts
+  collecting several small outputs, the app suggests - once per
+  session, purely as advice - combining them in one normal send to a
+  fresh receive address; nothing is ever moved automatically.
 
 Confirmations follow the chain's defaults: one confirmation is enough to
 spend, and blocks arrive about once a minute on average (inherited node
