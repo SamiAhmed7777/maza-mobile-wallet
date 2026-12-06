@@ -230,3 +230,106 @@ after the one-time backfill, which is the designed split.
   rate figure meaningless); the post-backfill measurement above is a
   tip-following statement, not a throughput record.
 
+### Payload route LIVE readback (deployed indexer, 2026-12-06, release 20261206-174452)
+
+The payload route shipped code-only in commit 3218964 (INSC-3-b, grade B
+urn:ump:mwfqor6apd5uibu5vh2kuxrojk7rizf356cghgeru73vo7ahb33q). This
+subsection closes the deploy follow-up named in that row: the installer
+staged cutover carried the commit to production and the route was read
+back through the public front door. Every line below is verbatim from
+the deploy-session captures.
+
+Installer (staged cutover, env preserved, health gate first try):
+
+```
+[maza-indexer 20261206-174452] systemd-analyze verify: clean (exit 0) for /etc/systemd/system/maza-indexer.service
+[maza-indexer 20261206-174452] service restarted (unit maza-indexer.service, shorthand: systemctl status maza-indexer)
+[maza-indexer 20261206-174452] health gate: polling http://127.0.0.1:18711/health (30 tries x 1s)
+[maza-indexer 20261206-174452] health OK: GET http://127.0.0.1:18711/health -> 200
+[maza-indexer 20261206-174452] /health body: {"ok": true, "height": 4510106, "chain": "main", "txs_indexed": 6501026, "crawler_progress_age_s": 0.732}
+```
+
+Deployed-tree byte identity against repo HEAD (3218964), sha256:
+
+```
+786360f4ceddf66015b48d38aeb1f4199c3dd33f2e886a95b4bd61a2ae9052d6  api.py
+0a29eb3962a7724e61d67c52a83112da0dc57c76e17a5d632bbef461208cd4a7  inscriptions.py
+```
+
+(both identical to the repo files; store.py
+07047421685c28c6f420f5a6156db8d094c3b85e82e04aee963c4faee94c87a4 was
+already byte-identical before this deploy - the commit does not touch
+it).
+
+Payload readbacks through the public front door, each fetched with
+`curl -s -m 15 -o TMP -w "%{http_code} %{content_type} %{size_download}"`
+and hashed client-side with sha256sum (TIMEZONES: the access-log lines
+below are host-local CET; the release stamp above is UTC):
+
+```
+GET /indexer/api/v1/inscriptions/5/payload
+  -> 200 application/octet-stream 40
+  sha256 of served bytes: 16248e8a19987e411f48ab3c1fe5a2560f22704342bc1f7c148c2d4103d4b076
+  == the row's content_hash (height 25035, backfill-era row): hash check PASSES
+  first 32 bytes (xxd -l 32): f976 b9be c111 9f39 23db 374c 8109 ae02
+                              ef0a de12 2a5d 778d e939 b5e5 f965 d93e
+GET /indexer/api/v1/inscriptions/2857606/payload
+  -> 200 application/octet-stream 36
+  sha256 of served bytes: 874cafa4b521fbcafbacd94ca0ab62546d8b4b2e14988d3243bf09a6137995d3
+  == the row's content_hash (height 4509996, attached by the LIVE ingest path
+  after the backfill - id range above the backfill's): hash check PASSES
+  (the row's metadata, verbatim from the address listing used to select
+  the id - the same row shape the metadata route serves, cf. id 5 above:
+  {"id": 2857606, "txid": "b206353e6ca7f9910fb9b2ac7a71ffd72a472dcfa455fc10360bfc6a47f6f063", "height": 4509996, "idx": 0, "source": "op_return", "vout": 2, "vin": null, "source_index": 2, "content_type": "application/octet-stream", "content_hash": "874cafa4b521fbcafbacd94ca0ab62546d8b4b2e14988d3243bf09a6137995d3", "size_bytes": 36, "address": "MKKPSpVBGhtxXxHWFNrwXrKokUvtaDHFuu"})
+GET /indexer/api/v1/inscriptions/999999999/payload
+  -> HTTP 404 {"error": "inscription not indexed"}
+```
+
+The two 200 rows exercise BOTH serving eras: a backfill-era row
+(height 25035) and a live-ingest-era row (height 4509996) - the
+re-parse-from-stored-tx-hex path serves both. The 404 shape is the
+JSON envelope, not HTML.
+
+Count-only access lines (the request line IS logged, the payload
+bytes NEVER are) - `journalctl -u maza-indexer --since "-15 min"`:
+
+```
+Dec 06 18:45:25 CET maza-indexer-launcher[355187]: API "GET /api/v1/inscriptions/5/payload HTTP/1.1" 200 -
+Dec 06 18:45:26 CET maza-indexer-launcher[355187]: API "GET /api/v1/inscriptions/999999999/payload HTTP/1.1" 404 -
+```
+
+Service health in the readback window, all measured verbatim:
+zero traceback/error lines since the cutover (`journalctl --since
+"17:44" | grep -aci "traceback\|error"` = 0), unit NRestarts=0
+ExecMainStatus=0, watchdog timer active, walletbench front door
+unaffected (root 200, /api/state 401), public /indexer/health 200.
+Ingest during the readbacks: two /health reads 20s apart returned
+height 4510106 with crawler_progress_age_s 30.009 then 20.080 - the
+age RESET across the gap (a new poll mark landed), which is the
+crawler actively polling at the tip; the height is steady because no
+new block arrived inside the 20-second window (tip rest, not a stall).
+
+What this proves:
+
+- The payload route is LIVE on the public deployment at release
+  20261206-174452, serving raw bytes re-parsed from stored tx hex with
+  the server-side hash-verify-before-serve contract, and the served
+  bytes match the row's content_hash on BOTH serving eras (verified
+  client-side, not just by the route's own check).
+- The error contract behaves as documented through the front door:
+  unknown id 404 JSON envelope.
+- The access log stays count-only for the payload route in production
+  (no payload bytes in the journal).
+
+What this does NOT prove:
+
+- Nothing about creation or writing of inscriptions (unchanged from
+  the section above).
+- No claim about the 413 cap boundary on production: the cap tests
+  are pinned offline (TestPayloadCapBoundary, commit 3218964); no
+  >=65536-byte inscription was found on-chain to probe live and none
+  was manufactured (the chain is read-only for this product).
+- No wallet-side tap evidence: the APK carrying the tap-to-load path
+  is not yet delivered to a device (no directive; it rides the next
+  build), so the wallet half remains code-verified only.
+
