@@ -240,6 +240,23 @@ CREATE TABLE IF NOT EXISTS output_addresses(
         # 13.3M rows) -- same one-time cost class as the counters backfill.
         c.execute("CREATE INDEX IF NOT EXISTS output_addresses_txid_vout"
                   " ON output_addresses(txid, vout)")
+        # Reorg-path indexes (live 2026-12-06 depth-1 reorg, REORG-1): the
+        # recovery's un-spend steps are RANGE updates keyed on spent_height,
+        #   UPDATE outputs SET spent_by=NULL, spent_height=NULL WHERE spent_height >= ?
+        #   UPDATE output_addresses SET spent_height=NULL WHERE spent_height >= ?
+        # and neither table had a usable index for that seek (outputs carried
+        # only spent_by; output_addresses only (address, spent_height), which
+        # cannot serve a spent_height seek), so deleting ONE block full-scanned
+        # both tables on the live 25GB db and the recovery ran 12+ min without
+        # finishing.  Bootstrap runs at every open, so existing dbs migrate in
+        # place (M34 counters-backfill pattern); the live db already carries
+        # both indexes from the disclosed 2026-12-06 hotpatch (378.7s +
+        # 121.9s builds measured there) and IF NOT EXISTS keeps the merge
+        # idempotent.
+        c.execute("CREATE INDEX IF NOT EXISTS outputs_spent_height"
+                  " ON outputs(spent_height)")
+        c.execute("CREATE INDEX IF NOT EXISTS output_addresses_spent_height"
+                  " ON output_addresses(spent_height)")
         c.execute("""
 CREATE TABLE IF NOT EXISTS addr_tx(
   address TEXT NOT NULL,
@@ -697,8 +714,18 @@ CREATE TABLE IF NOT EXISTS counters(
         # restart churn while a backfill holds the lock.
         _begin_immediate_queued(c)
         try:
+            # INDEXED BY is load-bearing here (REORG-1, live 2026-12-06): the
+            # planner satisfies DISTINCT by streaming the PK (address, txid)
+            # in address order -- "free" dedup over ALL rows -- and ignores
+            # addr_tx_height, so the affected-set query full-scanned 24M+
+            # addr_tx rows for a depth-1 reorg.  A bounded ANALYZE did NOT
+            # flip the plan (measured live during the recovery); the hint
+            # forces the height seek.  The bootstrap creates addr_tx_height
+            # before any reorg path can run, so the hint cannot fail on a
+            # store-opened connection.
             affected = [r[0] for r in c.execute(
-                "SELECT DISTINCT address FROM addr_tx WHERE height >= ?",
+                "SELECT DISTINCT address FROM addr_tx INDEXED BY"
+                " addr_tx_height WHERE height >= ?",
                 (height,)).fetchall()]
             # Un-mark outputs spent by deleted txs BEFORE deleting outputs.
             c.execute(

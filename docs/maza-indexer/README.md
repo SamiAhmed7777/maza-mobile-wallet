@@ -587,6 +587,38 @@ and counters are served by `/health` (`inscriptions_ready`, row counts),
 and `python3 -m maza_indexer --verify-integrity` audits stored
 sums without writing.
 
+## Reorg recovery is planner-pinned, not stats-pinned
+
+`store.reorg_delete` deletes every block >= H in one transaction and
+recomputes the affected addresses. On the production database a DEPTH-1
+reorg (one block) once ran 12+ minutes of full-table scans without
+finishing (2026-12-06, fixed the same day). Three shapes were at fault,
+one class — the planner could not serve the reorg predicates from an
+index:
+
+- The affected-set query `SELECT DISTINCT address FROM addr_tx WHERE
+  height >= ?` plans as a PK-order stream (the planner takes "free"
+  DISTINCT over the whole table) and ignores `addr_tx_height`. A bounded
+  `ANALYZE` did NOT flip the plan — the store forces it with
+  `INDEXED BY addr_tx_height`, and this is load-bearing: do not remove
+  the hint because the query "looks indexed".
+- The un-spend updates key on `spent_height >= ?` ranges. Both tables
+  now carry dedicated bootstrap indexes
+  (`outputs_spent_height`, `output_addresses_spent_height`); existing
+  databases gain them at the first open after upgrade. The one-time
+  index build is the same cost class as the other bootstrap indexes
+  (measured 378.7s + 121.9s on the production db): the ingest writer
+  queues for the lock while they build, but on a database that size
+  prefer opening the store while the service is quiet, and expect the
+  first open to take minutes.
+
+`tests/test_maza_indexer_reorg_path_plans.py` captures every statement
+`reorg_delete` executes via sqlite3's trace callback and EXPLAIN QUERY
+PLANs each one — every reorg-path statement must plan
+`SEARCH ... USING INDEX`, never `SCAN` of a big table. If you add a
+statement to the reorg path, extend those pins: a tiny fixture cannot
+see the cost class, only the plan can.
+
 ## Honest limits
 
 - The **disk usage** of a full index has not been measured. Measure it and
