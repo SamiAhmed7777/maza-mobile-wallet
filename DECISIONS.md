@@ -1036,6 +1036,59 @@ grind for ~19h, growing a 1.18 GB WAL).
   multi-minute sampled-height checks run (live procedure 2026-12-05), and
   expect the sampled check to pause the crawl for minutes on whale blocks.
 
+## D24 — Maintenance writers queue; the backfill parses outside the write
+transaction (M35, added 2026-12-06)
+
+Recorded 2026-12-06 after the INSC-2-b deploy window (the live incidents are
+in the backlog run log 2026-12-05 ~22:1x). One design class: a maintenance
+writer competing with the ingest writer can starve the PRIMARY writer, and
+a crash-restart churn is not a queue.
+
+- **Defect (a):** `backfill_inscriptions` read + parsed INSIDE
+  `BEGIN IMMEDIATE`. On the live 24GB db one batch (2000 txs; cold D-state
+  point lookups + the parse) held the write lock ~10s, the ingest writer's
+  5s busy_timeout expired, and the service crashed OperationalError ->
+  exit 1 -> systemd restart loop at ~11s cadence. **Fix:** the read+parse
+  phase (`Store._read_and_parse_inscription_batch`) runs on the read-only
+  connection with NO lock held; the write phase holds the lock only for
+  the INSERTs + counter/cursor bumps. Txs and outputs are written in the
+  same window transaction, so a tx visible to the read has its outputs
+  committed too — the parse can never see a half-written block.
+- **Defect (b):** `add_blocks_window` took the write lock with a bare
+  `BEGIN IMMEDIATE` (busy_timeout only, no queue) — the restart churn
+  above. **Fix:** every write transaction in `store.py` now acquires the
+  lock through `_begin_immediate_queued` (24 attempts x 5s sleep on top of
+  the 5s busy_timeout — a bounded wait of roughly 24 x 10s worst case
+  before the final OperationalError propagates loud).
+- **Defect-adjacent (c):** any reorg DELETES the inscriptions backfill
+  cursor (the INSC-2 r2 polish). With the read now outside the write
+  transaction, a reorg can interleave between a batch's read and its
+  write; the write phase therefore RE-CHECKS the cursor inside the
+  transaction and aborts loud (`ValueError` "cursor moved under the run")
+  instead of writing rows for txs the reorg deleted and advancing the
+  cursor past the reorg region.
+- **Audit disposition — `backfill_output_addresses` keeps its read inside
+  the transaction.** The batch is one indexed range scan feeding INSERTs
+  that must be transactional anyway; the inserts dominate the hold, so
+  moving the read out buys almost nothing while opening a
+  reorg-resurrection race this migration has no cursor counter to guard
+  with. It acquires the lock through the same shared helper.
+- **Pins:** `tests/test_maza_indexer_backfill_locks.py` — a mid-parse
+  backfill no longer blocks a crawl window (mutant caught), a foreign
+  holder of the write lock past busy_timeout is QUEUED not crashed
+  (mutant caught), a cursor invalidated under a running backfill aborts
+  loud with zero rows written (mutant caught). The fixture carries
+  batch-scale row counts + injected read latency because tiny-store
+  versions of these tests passed vacuously.
+- **Operator rule for one-time migrations** (docs/maza-indexer/README.md):
+  run them against a live db only with a build that parses outside the
+  write transaction, or pace them externally (the 45s-on/75s-off pacer
+  pattern used 2026-12-05/06); the queue rule bounds the ingest writer's
+  wait but duty cycle, not hold length, is what starves it.
+- The indexer-side watchdog EXCLUSION marker (so the stall watchdog stops
+  heal-restarting the unit during legitimate multi-minute integrity
+  checks / backfills) is M35-b and ships in its own change.
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation

@@ -546,6 +546,33 @@ that its node has not finished syncing.
 systemctl cat maza-indexer
 ```
 
+## One-time migrations against a live database
+
+The indexer's one-time backfill commands (`--backfill-inscriptions`, the
+`output_addresses` fill) run against the SAME sqlite database the ingest
+writer is writing. Two rules keep the live service healthy while one
+runs:
+
+- **Use a build that parses outside the write transaction.** Since the
+  M35 fix, `backfill_inscriptions` reads and parses each batch with no
+  lock held and holds the write lock only for the INSERTs; the ingest
+  writer queues for the lock (24 x 5s, bounded) instead of crashing when
+  a maintenance writer holds it. On OLD builds the parse ran inside
+  `BEGIN IMMEDIATE` — measured on the 24 GB production db, one batch
+  held the write lock ~10s and the service crash-restarted every ~11s.
+- **Or pace the run externally.** For very large databases, run windows
+  of a few minutes with the unit's own writer idle between them (the
+  45s-on / 75s-off systemd-timer pacer pattern used on production
+  2026-12-05/06), and pause the stall watchdog while a multi-minute
+  sampled-height integrity check or a backfill window is legitimately
+  in flight — the watchdog's age threshold cannot tell "stalled" from
+  "slow on purpose" (see DECISIONS.md D23/D24).
+
+Verify a migration's effect read-only afterwards: the readiness marker
+and counters are served by `/health` (`inscriptions_ready`, row counts),
+and `python3 -m maza_indexer --verify-integrity` audits stored
+sums without writing.
+
 ## Honest limits
 
 - The **disk usage** of a full index has not been measured. Measure it and
