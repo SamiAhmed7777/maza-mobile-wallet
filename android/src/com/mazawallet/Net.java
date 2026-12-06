@@ -106,6 +106,7 @@ public final class Net {
             new Route("GET", "/api/v0/tx", 3, false),         // indexer transaction read
             new Route("GET", "/api/v0/block", 3, false),      // indexer block read
             new Route("GET", "/api/v0/proof", 3, false),      // indexer merkle proof read (IDX-8)
+            new Route("GET", "/api/v1/address", 3, false),    // indexer inscriptions read (INSC-3)
             // PUBLIC MODE (v1 wallet surface): the indexer carries the wallet
             // when no bench token exists. The batched read is idempotent; the
             // relay is a SPEND (the signed bytes must never be submitted

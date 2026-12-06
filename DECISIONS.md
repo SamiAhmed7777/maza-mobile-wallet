@@ -1117,6 +1117,35 @@ a crash-restart churn is not a queue.
   r2 caught the tab-owner asymmetry, fixed by rejecting ALL whitespace
   in parse_marker).
 
+## D25 — Explorer inscription read-side (INSC-3, added 2026-12-06)
+
+Sami ask 2026-12-04 (display-only; no policy gate). The chain explorer
+shows the indexer's inscription surface read-only:
+
+- Address history rows whose txid carries at least one inscription gain
+  an `INSC` chip (`INSC xN` for several). The chip's association is the
+  indexer's documented HOLDER HEURISTIC (first output address of the
+  tx), not an ownership claim.
+- A transaction view appends its inscription rows (id, clipped content
+  type, size, height) under an "Inscriptions in this transaction:"
+  header, found by listing the FIRST OUTPUT address's inscriptions and
+  filtering to the viewed txid. A first output with no address
+  (e.g. OP_RETURN-only) simply shows no inscriptions.
+- DISPLAY ONLY: no transaction construction, no input selection, no
+  broadcast-path change. The write-side coin control item stays
+  separate (needs its own design pass).
+- Failure contract: any fetch/parse failure (404/400, the 503
+  not-backfilled gate, unreadable JSON, malformed rows) renders
+  NOTHING - never an error row, never a crash. Display data can only
+  be absent, never wrong-looking.
+- The payload-link half (a full-payload route with a size threshold)
+  needs an indexer API change (maza_indexer territory) and is filed as
+  the INSC-3-b follow-up; this change ships the metadata surface only.
+- Pins: crypto/InscPolicy.java decision core (SelfTest inscPolicyChecks,
+  8 checks) + tests/test_explorer_inscriptions.py wiring contract
+  (retry row, client route, parse-to-empty-on-error, guarded chip
+  insertion via indexOfChild, holder extraction).
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation

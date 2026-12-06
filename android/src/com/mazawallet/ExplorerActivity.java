@@ -17,6 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.mazawallet.crypto.Base58Check;
+import com.mazawallet.crypto.InscPolicy;
 import com.mazawallet.crypto.MerkleVerify;
 
 import java.io.IOException;
@@ -126,13 +127,18 @@ public final class ExplorerActivity extends Activity {
             parsed = ExplorerParse.error(getString(R.string.explorer_bad_response));
         }
         final ExplorerParse.Result result = parsed;
+        // INSC-3 (judge r5, urn:ump:aakjefkzt7s3pqbdafbaxryfbulbwb5ewkl4di3
+        // 5ex2wudmojzda): the chips fetch must use the query THIS render
+        // belongs to, captured here as an immutable parameter - never a
+        // mutable field a later search could overwrite.
+        final String queried = kind == 0 ? value : null;
         runOnUiThread(() -> {
             search.setEnabled(true);
-            render(result);
+            render(queried, result);
         });
     }
 
-    private void render(ExplorerParse.Result result) {
+    private void render(String queriedAddress, ExplorerParse.Result result) {
         results.removeAllViews();
         // Row views of THIS render only: every proof callback captures this
         // instance, so a late callback can never write into a newer
@@ -182,6 +188,93 @@ public final class ExplorerActivity extends Activity {
                 });
             }
         }
+        // INSC-3: display-only inscription read-side. An address view
+        // stamps INSC chips on history rows that carry inscriptions; a
+        // transaction view appends its own inscription rows (found via
+        // the first output address's listing - the indexer's documented
+        // holder heuristic). Any fetch/parse failure renders nothing:
+        // never an error row, never a crash.
+        if (!result.error && client != null) {
+            if (result.viewKind == 0 && queriedAddress != null) {
+                final List<ExplorerParse.HistoryEntry> history =
+                        new ArrayList<ExplorerParse.HistoryEntry>(result.history);
+                final String queried = queriedAddress;
+                new Thread(() -> fetchAddressInscriptions(views, history,
+                        queried)).start();
+            } else if (result.viewKind == 1 && result.holderAddress != null
+                    && result.txTxid != null) {
+                final String holder = result.holderAddress;
+                final String txid = result.txTxid;
+                new Thread(() -> fetchTxInscriptions(views, holder, txid)).start();
+            }
+        }
+    }
+
+    /** INSC-3: fetch the rendered address's inscription rows and stamp an
+     *  INSC chip on every history row whose txid carries at least one.
+     *  queriedAddress is captured per render by the caller (judge r5). */
+    private void fetchAddressInscriptions(List<TextView> views,
+            List<ExplorerParse.HistoryEntry> history, String queriedAddress) {
+        Map<String, Integer> counts;
+        try {
+            Api.Resp resp = client.inscriptions(queriedAddress);
+            if (resp.code < 200 || resp.code >= 300) return;
+            counts = InscPolicy.countsByTxid(
+                    ExplorerParse.inscriptions(resp.text()));
+        } catch (IOException | RuntimeException e) {
+            return;
+        }
+        if (counts.isEmpty()) return;
+        runOnUiThread(() -> {
+            for (ExplorerParse.HistoryEntry entry : history) {
+                Integer n = counts.get(entry.txid);
+                if (n == null) continue;
+                String label = InscPolicy.chipLabel(n);
+                if (label == null) continue;
+                if (entry.rowIndex < 0 || entry.rowIndex >= views.size()) continue;
+                TextView row = views.get(entry.rowIndex);
+                int idx = results.indexOfChild(row);
+                if (idx < 0) continue; // a newer render owns the list now
+                TextView chip = text(label, 11, pal.accent());
+                chip.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                chip.setPadding(dp(10), dp(2), dp(10), dp(2));
+                results.addView(chip, idx + 1);
+            }
+        });
+    }
+
+    /** INSC-3: inline inscription rows for a transaction view, found via
+     *  the first output address's listing filtered to THIS txid. */
+    private void fetchTxInscriptions(List<TextView> views, String holder,
+            String txid) {
+        List<InscPolicy.Row> rows;
+        try {
+            Api.Resp resp = client.inscriptions(holder);
+            if (resp.code < 200 || resp.code >= 300) return;
+            rows = InscPolicy.forTxid(ExplorerParse.inscriptions(resp.text()),
+                    txid);
+        } catch (IOException | RuntimeException e) {
+            return;
+        }
+        if (rows.isEmpty()) return;
+        runOnUiThread(() -> {
+            if (views.isEmpty()) return;
+            int anchorIdx = results.indexOfChild(views.get(0));
+            if (anchorIdx < 0) return; // a newer render owns the list now
+            TextView header = text(getString(R.string.explorer_insc_header),
+                    13, pal.textSecondary());
+            header.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            header.setPadding(dp(10), dp(12), dp(10), dp(4));
+            results.addView(header);
+            for (InscPolicy.Row row : rows) {
+                TextView line = text(InscPolicy.displayLine(row), 12,
+                        pal.textPrimary());
+                line.setTextIsSelectable(true);
+                line.setPadding(dp(10), dp(4), dp(10), dp(4));
+                line.setBackgroundColor(pal.surface());
+                results.addView(line);
+            }
+        });
     }
 
     /** IDX-8: fetch the proof for a confirmed tx view and verify it
@@ -271,7 +364,7 @@ public final class ExplorerActivity extends Activity {
         ExplorerParse.Result result = ExplorerParse.error(message);
         if (!error) result = new ExplorerParse.Result(getString(R.string.explorer_title),
                 result.rows, false);
-        render(result);
+        render(null, result);
     }
 
     private String networkMessage(IOException e) {

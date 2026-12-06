@@ -65,6 +65,15 @@ public final class IndexerClient {
         return get("/api/v0/proof", "/api/v0/proof/" + height + "/" + txid);
     }
 
+    /** INSC-3: inscription rows associated with one address (display-only
+     *  read side; the association is the indexer's documented holder
+     *  heuristic). The route answers 503 until the one-time backfill is
+     *  done - callers treat any failure as "no chips, no rows". */
+    public Api.Resp inscriptions(String address) throws IOException {
+        return get("/api/v1/address",
+                "/api/v1/address/" + address + "/inscriptions");
+    }
+
     private Api.Resp get(String retryPath, String requestPath) throws IOException {
         return Net.withRetry("GET", retryPath,
                 () -> Api.http(baseUrl, null, "GET", requestPath, null));

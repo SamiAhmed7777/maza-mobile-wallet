@@ -41,6 +41,7 @@
     <string name="explorer_proof_failed">Proof check FAILED against the block merkle root</string>
     <string name="explorer_proof_fetch_failed">Proof: not checked (indexer error)</string>
     <string name="explorer_proof_unconfirmed">Proof: not available (unconfirmed)</string>
+    <string name="explorer_insc_header">Inscriptions in this transaction:</string>
 
     <string name="autolock_minutes">%1$d min</string>
     <string name="theme_system">System</string>

@@ -4,6 +4,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import com.mazawallet.crypto.InscPolicy;
+
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -27,6 +29,13 @@ public final class ExplorerParse {
         public final int proofRowIndex;
         /** Address view: verifiable history rows (IDX-8 tap-to-verify). */
         public final List<HistoryEntry> history;
+        /** Which view this is: 0 = address, 1 = transaction, 2 = block,
+         *  -1 = note/error (INSC-3 gates the inscription fetches on it). */
+        public final int viewKind;
+        /** Tx view only: the first output address - the holder-heuristic
+         *  address whose inscription listing carries THIS tx's rows
+         *  (INSC-3). Null when the first output has no address. */
+        public final String holderAddress;
 
         Result(String heading, List<String> rows, boolean error) {
             this(heading, rows, error, null, null, -1, null);
@@ -34,6 +43,13 @@ public final class ExplorerParse {
 
         Result(String heading, List<String> rows, boolean error, Long txHeight,
                 String txTxid, int proofRowIndex, List<HistoryEntry> history) {
+            this(heading, rows, error, txHeight, txTxid, proofRowIndex,
+                    history, -1, null);
+        }
+
+        Result(String heading, List<String> rows, boolean error, Long txHeight,
+                String txTxid, int proofRowIndex, List<HistoryEntry> history,
+                int viewKind, String holderAddress) {
             this.heading = heading;
             this.rows = rows;
             this.error = error;
@@ -42,6 +58,8 @@ public final class ExplorerParse {
             this.proofRowIndex = proofRowIndex;
             this.history = history == null
                     ? new ArrayList<HistoryEntry>() : history;
+            this.viewKind = viewKind;
+            this.holderAddress = holderAddress;
         }
     }
 
@@ -128,7 +146,7 @@ public final class ExplorerParse {
                     + tx.getLong("value_sats") + " sats");
         }
         if (o.optBoolean("truncated", false)) rows.add("History truncated to newest entries.");
-        return new Result("Address", rows, false, null, null, -1, history);
+        return new Result("Address", rows, false, null, null, -1, history, 0, null);
     }
 
     private static Result parseTransaction(JSONObject o) throws JSONException {
@@ -162,8 +180,20 @@ public final class ExplorerParse {
         int proofRow = rows.size();
         rows.add(height == null ? "Proof: not available (unconfirmed)"
                 : "Proof: checking...");
+        // INSC-3: the holder-heuristic address whose inscription listing
+        // carries this tx's rows (first output address; null when the
+        // first output has no address, e.g. an OP_RETURN-only output).
+        String holder = null;
+        if (vout.length() > 0) {
+            JSONArray holderAddrs = vout.getJSONObject(0)
+                    .optJSONArray("addresses");
+            if (holderAddrs != null && holderAddrs.length() > 0) {
+                String first = holderAddrs.optString(0, "").trim();
+                if (first.length() != 0) holder = first;
+            }
+        }
         return new Result("Transaction", rows, false, height,
-                o.getString("txid"), proofRow, null);
+                o.getString("txid"), proofRow, null, 1, holder);
     }
 
     private static Result parseBlock(JSONObject o) throws JSONException {
@@ -180,7 +210,52 @@ public final class ExplorerParse {
         if (txids.length() > shown || o.optBoolean("txids_truncated", false)) {
             rows.add("Transaction list truncated.");
         }
-        return new Result("Block", rows, false);
+        return new Result("Block", rows, false, null, null, -1, null, 2, null);
+    }
+
+    /** INSC-3: parse a /api/v1/address/{addr}/inscriptions response into
+     *  display rows. ALL-OR-NOTHING display contract over STRICT fields:
+     *  ANY failure (an error envelope such as the 503 backfill gate, a
+     *  missing inscriptions array, unreadable JSON, or ONE row anywhere
+     *  in the array whose id / txid / height / size_bytes is missing,
+     *  JSON-null, or non-numeric) yields an EMPTY list - the caller then
+     *  renders no chips and never an error row. A partial list would
+     *  read as a complete answer over hostile server data; this surface
+     *  can only be absent, never partial. Strictness mechanics: id and
+     *  the two numeric fields use getLong and txid uses getString, which
+     *  THROW on absent / JSON-null / non-numeric values and fall into the
+     *  method-level catch that blanks the result (a numeric STRING still
+     *  coerces exactly - "25035" -> 25035 - which cannot misdisplay);
+     *  content_type stays optString because it is optional display
+     *  metadata ("" renders as an empty type, never a wrong number). */
+    public static List<InscPolicy.Row> inscriptions(String text) {
+        ArrayList<InscPolicy.Row> out = new ArrayList<InscPolicy.Row>();
+        try {
+            JSONObject o = new JSONObject(text);
+            if (o.has("error")) return out;
+            JSONArray arr = o.optJSONArray("inscriptions");
+            if (arr == null) return out;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject r = arr.optJSONObject(i);
+                if (r == null) {
+                    out.clear(); // all-or-nothing: one malformed row blanks the result
+                    return out;
+                }
+                long id = r.getLong("id");
+                String txid = r.getString("txid").trim();
+                long height = r.getLong("height");
+                long sizeBytes = r.getLong("size_bytes");
+                if (id <= 0 || txid.length() == 0) {
+                    out.clear(); // all-or-nothing: one malformed row blanks the result
+                    return out;
+                }
+                out.add(new InscPolicy.Row(id, txid, height,
+                        r.optString("content_type", ""), sizeBytes));
+            }
+        } catch (JSONException | RuntimeException e) {
+            out.clear();
+        }
+        return out;
     }
 
     /** IDX-8: parse a /api/v0/proof response for MerkleVerify.verify. */

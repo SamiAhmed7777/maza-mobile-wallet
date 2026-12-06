@@ -328,6 +328,8 @@ public final class SelfTest {
         notifyPolicyChecks();
         section("SendEchoTracker (M32: own-send settle echo never announces)");
         sendEchoChecks();
+        section("InscPolicy explorer inscription read-side (INSC-3)");
+        inscPolicyChecks();
 
         section("MerkleVerify merkle proof check (IDX-8 two-source verification)");
         merkleVerifyChecks();
@@ -1704,6 +1706,44 @@ public final class SelfTest {
      * scheduled, the release runs OFF the main thread, and a wedged release
      * costs a background thread - never the UI.
      */
+    private static void inscPolicyChecks() {
+        java.util.List<InscPolicy.Row> rows = new java.util.ArrayList<>();
+        rows.add(new InscPolicy.Row(7, "aa", 100, "application/octet-stream", 40));
+        rows.add(new InscPolicy.Row(8, "aa", 100, "text/plain", 12));
+        rows.add(new InscPolicy.Row(9, "bb", 101, "", 0));
+        java.util.Map<String, Integer> counts = InscPolicy.countsByTxid(rows);
+        check("insc: counts aggregate rows per txid",
+                counts.size() == 2 && counts.get("aa") == 2
+                        && counts.get("bb") == 1);
+        check("insc: counts tolerate null list, null rows, blank txids",
+                InscPolicy.countsByTxid(null).isEmpty()
+                        && InscPolicy.countsByTxid(java.util.Arrays.asList(
+                                (InscPolicy.Row) null,
+                                new InscPolicy.Row(1, "", 1, "", 0))).isEmpty());
+        check("insc: forTxid filters to the requested txid in served order",
+                InscPolicy.forTxid(rows, "aa").size() == 2
+                        && InscPolicy.forTxid(rows, "aa").get(0).id == 7
+                        && InscPolicy.forTxid(rows, "cc").isEmpty()
+                        && InscPolicy.forTxid(rows, null).isEmpty());
+        check("insc: chip label null / one / many",
+                InscPolicy.chipLabel(0) == null && InscPolicy.chipLabel(-1) == null
+                        && "INSC".equals(InscPolicy.chipLabel(1))
+                        && "INSC x3".equals(InscPolicy.chipLabel(3)));
+        String line = InscPolicy.displayLine(rows.get(0));
+        check("insc: display line carries id, type, size, height",
+                line.contains("#7") && line.contains("application/octet-stream")
+                        && line.contains("40 bytes") && line.contains("(block 100)"));
+        String clipped = InscPolicy.displayLine(new InscPolicy.Row(2, "cc", 5,
+                "application/vnd.very.long.content.type.exceeding.forty", 9));
+        check("insc: over-long content type clips for display",
+                clipped.contains("...") && clipped.length() < 90);
+        check("insc: negative size clamps to zero",
+                InscPolicy.displayLine(new InscPolicy.Row(3, "dd", 6, "t", -5))
+                        .contains("0 bytes"));
+        check("insc: null row renders empty, never throws",
+                InscPolicy.displayLine(null).isEmpty());
+    }
+
     private static void scanCloseChecks() {
         int[] order = ScanFlowPolicy.onCloseScanRequested();
         check("scanclose: close order is detach-overlay THEN schedule release",

@@ -173,8 +173,10 @@ class ActivityWiring(unittest.TestCase):
 
     def test_updates_land_on_the_ui_thread_of_the_rendered_views(self):
         # fetch() + checkProof() + verifyRow() + the unconfirmed replacement
-        # each return through the UI thread.
-        self.assertEqual(self.code.count("runOnUiThread("), 4)
+        # each return through the UI thread. INSC-3 adds exactly two more:
+        # fetchAddressInscriptions() and fetchTxInscriptions() (chip stamp
+        # + inline rows), both also UI-thread returns.
+        self.assertEqual(self.code.count("runOnUiThread("), 6)
         # No field alias: the render-local views list is the only handle.
         self.assertNotIn("rowViews", self.code)
         self.assertIn("final List<TextView> views = new ArrayList<TextView>();",
