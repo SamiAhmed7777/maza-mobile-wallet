@@ -113,3 +113,120 @@ HTTP 200 {"id": 1, "txid": "1be9556798d52e2f808563ab5e5f3dd52ebafb638b96cf22fc07
   is read-only; creation, size limits, and mempool policy are separate
   governance decisions.
 
+## Inscription surface LIVE readback (deployed indexer, 2026-12-06)
+
+Closes the does-NOT-prove item above: the rows below come from the
+DEPLOYED production indexer (samihost, release 20261206-054403, the
+tree carrying commit deccca6) through the PUBLIC front door
+(`https://mazatest.sami-host.me/indexer/...`), after the service-user
+backfill of the historical chain completed.
+
+### Backfill completion (verbatim, samihost)
+
+Supervisor journal:
+
+```
+2026-12-06T09:41:21Z SUPERVISOR: readiness marker set - backfill complete
+```
+
+Final backfill log lines (`/var/lib/maza-indexer/backfill-inscriptions.log`):
+
+```
+inscriptions backfill: 6337 rows, through txs.rowid 6500000
+inscriptions backfill complete: 6337 rows inserted
+```
+
+Authoritative totals (read-only `counters` query; the `inscriptions`
+value equals a direct `COUNT(*)` on the table, measured in the same
+session):
+
+```
+inscriptions                 = 2856988
+inscriptions_backfill_cursor = 6500048
+inscriptions_ready           = 1
+```
+
+Height census of the same table (read-only): deepest row height 25035
+(2014-era chain), newest at the then-tip 4509654, 2,733,995 rows below
+height 4,400,000.
+
+Reading the two insert figures together: the backfill CLI is resumable
+(pacer-started processes count only the rows they inserted themselves;
+rows earlier sessions wrote are skipped by the INSERT OR IGNORE key),
+so the final log line's "6337 rows" is the LAST process's own count,
+not the historical total. The 2,856,988 total grew across the
+overnight pacer sessions (measured in the operator run log: 551 after
+the first windows, 1,080,517 and 1,852,899 mid-run, 2,856,988 at
+completion). Live ingest contributes only the small tail - rows for
+blocks arriving after the deploy - which is why the address listing
+below carries ids above every backfill-era id.
+
+### Public readback transcript (verbatim)
+
+```
+CMD GET /indexer/api/v1/inscriptions/5
+HTTP 200 {"id": 5, "txid": "d9d7a4efa68225b5290c8e95a92f57e8abb39137d819d78b9cd6cdc7db338d1e", "height": 25035, "idx": 0, "source": "op_return", "vout": 6, "vin": null, "source_index": 6, "content_type": "application/octet-stream", "content_hash": "16248e8a19987e411f48ab3c1fe5a2560f22704342bc1f7c148c2d4103d4b076", "size_bytes": 40, "address": "M8wtHKNRNFozYPLo4XwdfV4tP5T21CcoTJ"}
+CMD GET /indexer/api/v1/inscriptions/1
+HTTP 200 {"id": 1, "txid": "40a2de3deaa80b2a7c4c7f7bc89dc3bd0b13d73b7aa5444a84472903f98c74a3", "height": 4509400, "idx": 0, "source": "op_return", "vout": 0, "vin": null, "source_index": 0, "content_type": "application/octet-stream", "content_hash": "fb9b0dc7cf18044157cedecdf65b2d9f34de75abafd032e67ce48a13a1d017de", "size_bytes": 137, "address": "MKKPSpVBGhtxXxHWFNrwXrKokUvtaDHFuu"}
+CMD GET /indexer/api/v1/address/MKKPSpVBGhtxXxHWFNrwXrKokUvtaDHFuu/inscriptions
+HTTP 200 rows=140 truncated=false newest-first; first row:
+{"id": 2857249, "txid": "8af7bb809e3ba5c52c87d0ad669c80bd93c3090d330c5469cd25783262f563d4", "height": 4509656, "idx": 0, "source": "op_return", "vout": 2, "vin": null, "source_index": 2, "content_type": "application/octet-stream", "content_hash": "9fe06805d3aef83a01b98c3c09ec50cf6c2333fa05c004f0365eee3eb9318a44", "size_bytes": 36, "address": "MKKPSpVBGhtxXxHWFNrwXrKokUvtaDHFuu"}
+CMD GET /indexer/api/v1/inscriptions/999999999 (unknown id)
+HTTP 404 {"error": "inscription not indexed"}
+```
+
+Gateway access log, status-only - the readiness-gate transition is
+directly observed: the same route shapes answered 503 before the
+marker existed and 200 after it was set. TIMEZONES: the gateway
+journal lines are host-local CET (UTC+1); the supervisor line is UTC.
+So the 503s at 10:28:50 CET = 09:28:50Z land BEFORE the 09:41:21Z
+marker, and the 200s at 11:03 CET = 10:03Z match the UTC-stamped
+/health readings below:
+
+```
+Dec 06 10:28:50 CET API "GET /api/v1/inscriptions/1 HTTP/1.1" 503 -
+Dec 06 10:28:50 CET API "GET /api/v1/address/MPHoBsbsNUduo7fsvMCREpDSMWpyeUxq2H/inscriptions HTTP/1.1" 503 -
+Dec 06 11:03:00 CET API "GET /api/v1/inscriptions/5 HTTP/1.1" 200 -
+Dec 06 11:03:01 CET API "GET /api/v1/inscriptions/1 HTTP/1.1" 200 -
+Dec 06 11:03:02 CET API "GET /api/v1/address/MKKPSpVBGhtxXxHWFNrwXrKokUvtaDHFuu/inscriptions HTTP/1.1" 200 -
+Dec 06 11:03:02 CET API "GET /api/v1/inscriptions/999999999 HTTP/1.1" 404 -
+```
+
+### Ingest after the backfill (measured, verbatim /health bodies)
+
+```
+10:03:03 UTC {"ok": true, "height": 4509656, "chain": "main", "txs_indexed": 6500091, "crawler_progress_age_s": 2.506}
+10:04:30 UTC {"ok": true, "height": 4509657, "chain": "main", "txs_indexed": 6500092, "crawler_progress_age_s": 29.499}
+```
+
+The crawler follows the tip in real time (age in seconds, no catch-up
+backlog). The address listing above already contains rows at height
+4509656 carrying ids 2857248/2857249 - ABOVE the id range the backfill
+produced - so the live ingest path attaches new inscriptions on its own
+after the one-time backfill, which is the designed split.
+
+### What this proves
+
+- The full historical inscription surface is LIVE on the public
+  deployment: 2,856,988 rows spanning height 25035 to the tip, served
+  through the public front door with the same contract the offline
+  section pinned (full row / JSON 404 / newest-first listing with the
+  truncated flag).
+- The readiness gate behaved fail-closed on the production database for
+  its whole life: 503 until the marker, 200 after - the transition is
+  in the gateway log above.
+
+### What this does NOT prove
+
+- Nothing about creation or writing of inscriptions - the reader is
+  read-only and the write-side stays behind the Payu/Owlhooter policy
+  gates.
+- Nothing about envelope-body content: Phase 1 stores bodies raw and
+  does not decode ordinal structures, and no claim is made about which
+  on-chain payloads are "valid" ordinals - the table records payloads
+  found on-chain.
+- No ingest-RATE claim for the historical scan window beyond what the
+  run log measured during it (the pacer's on/off windows make a single
+  rate figure meaningless); the post-backfill measurement above is a
+  tip-following statement, not a throughput record.
+
