@@ -1742,6 +1742,44 @@ public final class SelfTest {
                         .contains("0 bytes"));
         check("insc: null row renders empty, never throws",
                 InscPolicy.displayLine(null).isEmpty());
+
+        // INSC-3-b: the payload display threshold + render decisions.
+        check("insc: display threshold is the stated 512 bytes",
+                InscPolicy.DISPLAY_MAX_BYTES == 512);
+        check("insc: displayable boundary 0/1/512/513 and negative",
+                !InscPolicy.displayable(0)
+                        && InscPolicy.displayable(1)
+                        && InscPolicy.displayable(InscPolicy.DISPLAY_MAX_BYTES)
+                        && !InscPolicy.displayable(
+                                InscPolicy.DISPLAY_MAX_BYTES + 1)
+                        && !InscPolicy.displayable(-5));
+        check("insc: renderPayload null and empty render empty",
+                InscPolicy.renderPayload(null).isEmpty()
+                        && InscPolicy.renderPayload(new byte[0]).isEmpty());
+        byte[] texty = "I1 genesis".getBytes(
+                java.nio.charset.StandardCharsets.US_ASCII);
+        check("insc: printable payload renders as text",
+                "I1 genesis".equals(InscPolicy.renderPayload(texty)));
+        // 0x7E is the last printable byte; tab/LF/CR stay text; 0x1F
+        // (below 0x20) and 0x7F force hex
+        check("insc: text class covers 0x20-0x7E plus tab/LF/CR only",
+                "a b".equals(InscPolicy.renderPayload(new byte[]{'a', 0x20, 'b'}))
+                        && "\t\n\r".equals(InscPolicy.renderPayload(
+                                new byte[]{0x09, 0x0A, 0x0D}))
+                        && InscPolicy.renderPayload(new byte[]{0x7E})
+                                .equals("~")
+                        && !InscPolicy.renderPayload(new byte[]{0x1F})
+                                .equals(new String(new byte[]{0x1F}))
+                        && InscPolicy.renderPayload(new byte[]{'x', 0x1F})
+                                .length() == 4
+                        && InscPolicy.renderPayload(new byte[]{'x', 0x7F})
+                                .length() == 4);
+        check("insc: binary payload renders as lowercase hex",
+                "00ff10".equals(InscPolicy.renderPayload(
+                        new byte[]{0x00, (byte) 0xFF, 0x10})));
+        check("insc: hex render doubles the length and never throws",
+                InscPolicy.renderPayload(new byte[InscPolicy.DISPLAY_MAX_BYTES])
+                        .length() == 2 * InscPolicy.DISPLAY_MAX_BYTES);
     }
 
     private static void scanCloseChecks() {

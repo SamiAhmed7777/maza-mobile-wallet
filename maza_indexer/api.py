@@ -9,6 +9,7 @@ surface has no auth -- the Caddy front door is the TLS/hosts layer
 (documented in README).
 """
 
+import hashlib
 import http.server
 import ipaddress
 import json
@@ -25,6 +26,7 @@ from . import config as config_mod
 from . import ingest as ingest_mod
 from . import proofs as proofs_mod
 from . import qr as qr_mod
+from .inscriptions import payload_for_row
 from .hashutil import base58check_decode
 from .rpc import RpcError
 from .store import Store
@@ -43,11 +45,18 @@ _RX_PROOF = re.compile(r"^/api/v0/proof/([^/]+)/([^/?]+)$")
 _RX_UTXOS = re.compile(r"^/api/v1/utxos/([^/?]+)$")
 _RX_QR = re.compile(r"^/api/v1/qr/([^/?]+)$")
 _RX_INSC_ID = re.compile(r"^/api/v1/inscriptions/([^/?]+)$")
+_RX_INSC_PAYLOAD = re.compile(r"^/api/v1/inscriptions/([^/?]+)/payload$")
 _RX_INSC_ADDR = re.compile(r"^/api/v1/address/([^/?]+)/inscriptions$")
 MAX_WALLET_ADDRS = 100
 # The v1 inscription surface cap (per-address listing).  Same cap+truncated
 # convention as the v0 address history.
 INSCRIPTION_CAP = 200
+# INSC-3-b: the payload route serves raw bytes ONLY up to this server-side
+# cap; a stored row larger than the cap answers 413 JSON (documented in
+# docs/maza-indexer/API.md).  This is a SERVING cap on existing chain data
+# -- it is not the (undecided) creation-side size policy, and the wallet
+# never creates inscriptions either way.
+PAYLOAD_MAX_BYTES = 65536
 
 # Inherited address versions (chainparams.cpp): mainnet 50, testnet 9.
 ADDRESS_VERSIONS = frozenset({50, 9})
@@ -219,6 +228,14 @@ class RateLimiter:
             return True
 
 
+class PayloadBytes(bytes):
+    """Raw bytes answer with a non-JSON content type (INSC-3-b payload
+    route).  A bytes subclass so the v1 QR route's plain-bytes path keeps
+    its image/png default; _send reads content_type off the instance."""
+
+    content_type = "application/octet-stream"
+
+
 class IndexerApp:
     """Route dispatch, decoupled from the socket layer for tests."""
 
@@ -283,6 +300,9 @@ class IndexerApp:
         m = _RX_UTXOS.match(base)
         if m:
             return self.utxos(m.group(1))
+        m = _RX_INSC_PAYLOAD.match(base)
+        if m:
+            return self.inscription_payload(m.group(1))
         m = _RX_INSC_ID.match(base)
         if m:
             return self.inscription_by_id(m.group(1))
@@ -367,6 +387,49 @@ class IndexerApp:
         if row is None:
             return 404, {"error": "inscription not indexed"}
         return 200, row
+
+    def inscription_payload(self, id_s: str) -> Tuple[int, object]:
+        """Raw payload bytes for one stored inscription (v1, read-only;
+        INSC-3-b).
+
+        The inscriptions table keeps metadata only, so the payload is
+        re-parsed from the stored raw tx hex (txs.hex) -- no node call,
+        same deterministic parser the ingest path used to create the
+        row.  The served bytes are verified against the row's stored
+        content_hash + size_bytes first: a row the chain data no longer
+        reproduces is NEVER answered with guessed bytes (500 JSON,
+        internal invariant break).  404 for a non-numeric id, an unknown
+        id, or a payload the stored tx no longer yields.  A stored row
+        larger than PAYLOAD_MAX_BYTES answers 413 JSON (a SERVING cap;
+        the creation-side size policy stays an undecided governance
+        gate).  Rate-limited per client like every v1 route; the request
+        line is logged (count-only) and the payload bytes never are.
+        """
+        if not id_s.isdigit():
+            return 404, {"error": "bad inscription id"}
+        if not self.store.inscriptions_ready():
+            return 503, {"error": "inscriptions not backfilled"}
+        row = self.store.get_inscription(int(id_s))
+        if row is None:
+            return 404, {"error": "inscription not indexed"}
+        if row["size_bytes"] > PAYLOAD_MAX_BYTES:
+            return 413, {"error": "payload too large to serve",
+                         "limit_bytes": PAYLOAD_MAX_BYTES}
+        tx_row = self.store.get_tx_row(row["txid"])
+        if tx_row is None:
+            # The inscription row outlived its transaction (drift the
+            # same-window write contract should make unreachable): the
+            # payload is genuinely unservable, not "not indexed".
+            return 404, {"error": "inscription payload unavailable"}
+        payload = payload_for_row(tx_row[2], row["source"], row["vout"],
+                                  row["vin"], row["source_index"])
+        if payload is None:
+            return 404, {"error": "inscription payload unavailable"}
+        if (len(payload) != row["size_bytes"]
+                or hashlib.sha256(payload).hexdigest()
+                != row["content_hash"]):
+            return 500, {"error": "stored inscription does not reproduce"}
+        return 200, PayloadBytes(payload)
 
     def address_inscriptions(self, addr: str) -> Tuple[int, dict]:
         """Inscription rows associated with one address (v1, read-only).
@@ -581,11 +644,14 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
     def _send(self, status: int, obj, body: bool = True) -> None:
         if isinstance(obj, (bytes, bytearray)):
-            # Binary answer (the v1 QR route): raw PNG, not JSON.
+            # Binary answer (the v1 QR route; INSC-3-b payload route).
+            # PayloadBytes carries its own content type; plain bytes stay
+            # the QR route's image/png.
             payload = bytes(obj)
+            content_type = getattr(obj, "content_type", "image/png")
             try:
                 self.send_response(status)
-                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 if body:

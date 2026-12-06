@@ -123,6 +123,24 @@ GET  /api/v1/inscriptions/<id>
 # id or an unknown id.  READ-ONLY: this service never creates inscriptions
 # (the write side and the size policy are separate governance decisions).
 
+GET  /api/v1/inscriptions/<id>/payload
+  -> 200 raw payload bytes, Content-Type application/octet-stream
+     (exact bytes the stored row describes)
+# The raw payload for one stored row (INSC-3-b, 2026-12-06).  The
+# inscriptions table keeps metadata only, so the payload is RE-PARSED from
+# the stored raw tx hex (txs.hex) with the same deterministic parser the
+# ingest path used - no node call.  The bytes are verified against the
+# row's content_hash + size_bytes before serving; a row the chain data no
+# longer reproduces is answered 500 {"error":"stored inscription does not
+# reproduce"}, never guessed bytes.  404 {"error":...} for a non-numeric
+# id, an unknown id, or a payload the stored tx no longer yields.
+# 413 {"error":"payload too large to serve","limit_bytes":65536} when the
+# stored row exceeds the SERVING cap (PAYLOAD_MAX_BYTES = 65536 bytes in
+# api.py - a serving cap on existing chain data, NOT the undecided
+# creation-side size policy; the wallet never creates inscriptions
+# either way).  Rate-limited per client like every v1 route; the request
+# line is logged (count-only) and the payload bytes never are.
+
 GET  /api/v1/address/<addr>/inscriptions
   -> {"address":<str>,"truncated":true|false,
       "inscriptions":[<same row shape as above>, ...]}
@@ -186,6 +204,8 @@ curl -s https://indexer.example.org/indexer/api/v0/stats
 
 # GET /api/v1/inscriptions/<id>   (404 = unknown id; 503 = backfill pending)
 curl -s "https://indexer.example.org/indexer/api/v1/inscriptions/1"
+# GET /api/v1/inscriptions/<id>/payload   (raw bytes; 413 over the serving cap)
+curl -s "https://indexer.example.org/indexer/api/v1/inscriptions/1/payload"
 
 # GET /api/v1/address/<addr>/inscriptions
 curl -s "https://indexer.example.org/indexer/api/v1/address/<address>/inscriptions"

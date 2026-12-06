@@ -175,8 +175,9 @@ class ActivityWiring(unittest.TestCase):
         # fetch() + checkProof() + verifyRow() + the unconfirmed replacement
         # each return through the UI thread. INSC-3 adds exactly two more:
         # fetchAddressInscriptions() and fetchTxInscriptions() (chip stamp
-        # + inline rows), both also UI-thread returns.
-        self.assertEqual(self.code.count("runOnUiThread("), 6)
+        # + inline rows), both also UI-thread returns. INSC-3-b adds the
+        # seventh: fetchInscriptionPayload()'s payload-pane render.
+        self.assertEqual(self.code.count("runOnUiThread("), 7)
         # No field alias: the render-local views list is the only handle.
         self.assertNotIn("rowViews", self.code)
         self.assertIn("final List<TextView> views = new ArrayList<TextView>();",

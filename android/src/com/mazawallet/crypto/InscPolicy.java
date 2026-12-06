@@ -25,6 +25,15 @@ public final class InscPolicy {
     /** Longest content type shown before clipping (display only). */
     public static final int CONTENT_TYPE_CLIP = 40;
 
+    /** INSC-3-b: the stated DISPLAY threshold. A tx-view inscription row
+     *  is tappable only when its payload size is known-positive and
+     *  within this bound; the server independently caps what it serves
+     *  (PAYLOAD_MAX_BYTES = 65536), so a row within the display bound is
+     *  always servable.  512 bytes renders as at most ~512 text chars or
+     *  1024 hex chars - a full selectable TextView, never a truncating
+     *  fetch. */
+    public static final int DISPLAY_MAX_BYTES = 512;
+
     /** One stored inscription row, reduced to the fields the explorer
      *  shows. Defensive: null/blank text becomes "", a negative size
      *  clamps to 0, so hostile rows can never break the label math. */
@@ -88,4 +97,40 @@ public final class InscPolicy {
         if (value.length() <= max) return value;
         return value.substring(0, max) + "...";
     }
+
+    /** INSC-3-b: a tx-view inscription row is tappable only when its
+     *  payload size is known-positive and within the stated display
+     *  threshold. Unknown size (0 from a hostile row, the Row clamp)
+     *  is never tappable. */
+    public static boolean displayable(long sizeBytes) {
+        return sizeBytes > 0 && sizeBytes <= DISPLAY_MAX_BYTES;
+    }
+
+    /** INSC-3-b: rendering decision for a fetched payload. Printable
+     *  text (printable ASCII plus tab/LF/CR) when EVERY byte qualifies;
+     *  lowercase hex otherwise. Null or empty renders empty. Never
+     *  throws: any byte sequence yields a string. */
+    public static String renderPayload(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) return "";
+        boolean printable = true;
+        for (byte b : bytes) {
+            int v = b & 0xFF;
+            if (!((v >= 0x20 && v <= 0x7E) || v == 0x09 || v == 0x0A
+                    || v == 0x0D)) {
+                printable = false;
+                break;
+            }
+        }
+        if (printable) {
+            return new String(bytes, java.nio.charset.StandardCharsets.US_ASCII);
+        }
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            int v = b & 0xFF;
+            sb.append(HEX[v >>> 4]).append(HEX[v & 0x0F]);
+        }
+        return sb.toString();
+    }
+
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
 }

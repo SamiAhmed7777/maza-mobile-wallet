@@ -42,6 +42,7 @@ from maza_indexer.inscriptions import (
     extract_inscriptions,
     op_return_payload,
     parse_pushes,
+    payload_for_row,
 )
 from maza_indexer.ingest import parse_script, parse_txs
 from maza_indexer.hashutil import base58check_encode
@@ -571,6 +572,88 @@ class TestStoreRoundtrip(unittest.TestCase):
             self.assertEqual(row["txid"], txid)
             self.assertEqual(row["address"], holder)
             self.assertIsNone(row["vin"])
+
+
+class TestPayloadForRow(unittest.TestCase):
+    """payload_for_row (INSC-3-b): the raw bytes behind one STORED row's
+    (source, source_index) key, re-parsed from the stored tx hex.  The
+    route verifies the returned bytes against the row's content_hash and
+    size_bytes; these tests pin the bytes AND that property."""
+
+    def _op_return_fixture(self):
+        zeros = b"\x00" * 32
+        payload = b"payload round trip"
+        cb = make_tx([(zeros, 0xFFFFFFFF, b"\x01\x00")],
+                     [(2 * SAT, script_p2pkh(H_A)),
+                      (0, script_opret(payload))])
+        return cb, payload
+
+    def test_op_return_key_returns_exact_bytes(self):
+        cb, payload = self._op_return_fixture()
+        rows = extract_inscriptions(_tx_dict(cb))
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        got = payload_for_row(cb["hex"], row["source"], row["vout"],
+                              row["vin"], row["source_index"])
+        self.assertEqual(got, payload)
+        self.assertEqual(hashlib.sha256(got).hexdigest(),
+                         row["content_hash"])
+        self.assertEqual(len(got), row["size_bytes"])
+
+    def test_envelope_key_returns_exact_body_and_matches_offsets(self):
+        zeros = b"\x00" * 32
+        sig = b"S" * 70
+        env1 = _env(b"one")
+        env2 = _env(b"two", b"parts")
+        env_script = _push(sig) + env1 + env2
+        cb = make_tx([(zeros, 0xFFFFFFFF, b"\x01\x00")],
+                     [(2 * SAT, script_p2pkh(H_A))])
+        spend = make_tx([(cb["internal"], 0, env_script)],
+                        [(1 * SAT, script_p2pkh(H_B))])
+        rows = extract_inscriptions(_tx_dict(spend))
+        self.assertEqual(len(rows), 2)
+        for row in rows:
+            got = payload_for_row(spend["hex"], row["source"], row["vout"],
+                                  row["vin"], row["source_index"])
+            self.assertEqual(
+                got, b"one" if row["source_index"] == len(sig) + 1
+                else b"two" + b"parts")
+            self.assertEqual(hashlib.sha256(got).hexdigest(),
+                             row["content_hash"])
+
+    def test_out_of_range_keys_are_none(self):
+        cb, _payload = self._op_return_fixture()
+        # vout beyond the tx's output count (the tx has exactly 2 outputs)
+        self.assertIsNone(payload_for_row(cb["hex"], "op_return", 2, None, 2))
+        self.assertIsNone(payload_for_row(cb["hex"], "op_return", -1, None, -1))
+        # an envelope key against a tx whose inputs carry no envelopes
+        self.assertIsNone(payload_for_row(cb["hex"], "envelope", None, 0, 1))
+        self.assertIsNone(payload_for_row(cb["hex"], "envelope", None, 5, 1))
+
+    def test_unknown_source_is_none(self):
+        cb, _payload = self._op_return_fixture()
+        self.assertIsNone(
+            payload_for_row(cb["hex"], "weird", 0, None, 0))
+
+    def test_unparseable_hex_is_none(self):
+        self.assertIsNone(payload_for_row("zznot-hex", "op_return", 0, None, 0))
+        self.assertIsNone(payload_for_row(None, "op_return", 0, None, 0))
+        # a structurally truncated serialization parses to None (the
+        # parser never raises; the route answers 404)
+        self.assertIsNone(payload_for_row("0100", "op_return", 0, None, 0))
+
+    def test_envelope_offset_mismatch_is_none(self):
+        zeros = b"\x00" * 32
+        sig = b"S" * 70
+        env_script = _push(sig) + _env(b"ord", b"MazaRockt")
+        cb = make_tx([(zeros, 0xFFFFFFFF, b"\x01\x00")],
+                     [(2 * SAT, script_p2pkh(H_A))])
+        spend = make_tx([(cb["internal"], 0, env_script)],
+                        [(1 * SAT, script_p2pkh(H_B))])
+        # the real offset is len(sig)+1; a near-miss key yields nothing
+        self.assertIsNone(
+            payload_for_row(spend["hex"], "envelope", None, 0,
+                            len(sig) + 2))
 
 
 if __name__ == "__main__":

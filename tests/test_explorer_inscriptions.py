@@ -80,6 +80,21 @@ class RetryRoute(unittest.TestCase):
         # retry table key must match the registered route exactly
         self.assertIn('get("/api/v1/address",', client)
 
+    def test_payload_read_registered_at_three_attempts(self):
+        # INSC-3-b: the payload route is a read (GET) - registered in the
+        # retry table at 3 attempts, never a spend.
+        net = read(NET)
+        self.assertIn('new Route("GET", "/api/v1/inscriptions", 3, false)',
+                      net)
+
+    def test_payload_client_route_shape(self):
+        client = read(CLIENT)
+        self.assertIn("public Api.Resp inscriptionPayload(String id)",
+                      client)
+        self.assertIn('"/api/v1/inscriptions/" + id + "/payload"', client)
+        # retry table key must match the registered route exactly
+        self.assertIn('get("/api/v1/inscriptions",', client)
+
 
 class ParseContract(unittest.TestCase):
     def test_parser_reads_the_live_keys_and_builds_policy_rows(self):
@@ -191,6 +206,53 @@ class ActivityWiring(unittest.TestCase):
         activity = read(ACTIVITY)
         self.assertNotIn("android.util.Log", activity)
         self.assertNotIn("AppLog.", activity)
+
+    def test_payload_rows_tappable_only_within_threshold(self):
+        # INSC-3-b: the tap is offered ONLY when the row's size is within
+        # the stated display threshold - the InscPolicy decision, never a
+        # raw comparison in the activity.
+        activity = read(ACTIVITY)
+        self.assertIn("if (InscPolicy.displayable(row.sizeBytes)) {", activity)
+        self.assertIn("line.setOnClickListener(v ->\n"
+                      "                            fetchInscriptionPayload(line, row));",
+                      activity)
+        self.assertIn("client.inscriptionPayload(\n"
+                      "                        String.valueOf(row.id));",
+                      activity)
+
+    def test_payload_threshold_is_the_stated_constant(self):
+        policy = read(POLICY)
+        self.assertIn("public static final int DISPLAY_MAX_BYTES = 512;",
+                      policy)
+        self.assertIn("public static boolean displayable(long sizeBytes) {",
+                      policy)
+        self.assertIn("public static String renderPayload(byte[] bytes) {",
+                      policy)
+
+    def test_payload_tap_never_silent_and_never_stale(self):
+        activity = read(ACTIVITY)
+        # in-flight/done guard: a re-tap while fetching (or after the
+        # pane is shown) is a no-op, not a duplicate fetch
+        self.assertIn("if (line.getTag() != null) return;", activity)
+        # failure is VISIBLE (a silent tap would read as a dead control)
+        self.assertIn("R.string.explorer_insc_payload_unavailable", activity)
+        self.assertIn("explorer_insc_payload_unavailable", read(STRINGS))
+        # stale-render guard on the completion path
+        self.assertIn("if (idx < 0) return; // a newer render owns the list now",
+                      activity)
+        # retry REPLACES the pane instead of stacking duplicates
+        self.assertIn("results.removeViewAt(idx + 1);", activity)
+        self.assertIn("results.addView(pane, idx + 1);", activity)
+        # success/failure re-arm the tag exactly once each
+        self.assertIn("line.setTag(fOk ? TAG_INSC_DONE : null);", activity)
+
+    def test_payload_threshold_boundaries_pinned_in_selftest(self):
+        selftest = read(SELFTEST)
+        self.assertIn("insc: displayable boundary 0/1/512/513 and negative",
+                      selftest)
+        self.assertIn("insc: binary payload renders as lowercase hex",
+                      selftest)
+        self.assertIn("insc: printable payload renders as text", selftest)
 
     def test_ascii_sources(self):
         # ASCII pin scoped to the files this change OWNS. SelfTest.java is

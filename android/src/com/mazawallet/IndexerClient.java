@@ -74,6 +74,15 @@ public final class IndexerClient {
                 "/api/v1/address/" + address + "/inscriptions");
     }
 
+    /** INSC-3-b: the raw payload bytes of one inscription id (display
+     *  read; the server caps the served size, the wallet only taps rows
+     *  within InscPolicy.DISPLAY_MAX_BYTES). Resp.body carries the raw
+     *  bytes - never call text() on this response. */
+    public Api.Resp inscriptionPayload(String id) throws IOException {
+        return get("/api/v1/inscriptions",
+                "/api/v1/inscriptions/" + id + "/payload");
+    }
+
     private Api.Resp get(String retryPath, String requestPath) throws IOException {
         return Net.withRetry("GET", retryPath,
                 () -> Api.http(baseUrl, null, "GET", requestPath, null));

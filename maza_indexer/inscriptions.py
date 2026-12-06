@@ -346,3 +346,41 @@ def extract_inscriptions(tx: dict):
                              source_index=offset,
                              payload=payload, address=holder))
     return rows
+
+
+def payload_for_row(tx_hex, source, vout, vin, source_index):
+    """The raw payload bytes for one STORED inscription row's
+    (source, source_index) key, re-parsed from the stored tx hex
+    (INSC-3-b payload route; the inscriptions table keeps metadata
+    only, so re-parse is the primary serving path).
+
+    None when the tx no longer parses, the key is out of range, or no
+    extractable payload matches the key -- the route answers 404 on
+    None and never guesses bytes.  The route verifies the returned
+    bytes against the row's content_hash/size_bytes before serving.
+    """
+    if not isinstance(tx_hex, str):
+        return None
+    try:
+        raw = bytes.fromhex(tx_hex)
+    except ValueError:
+        return None
+    parsed = _parse_raw_tx(raw)
+    if parsed is None:
+        return None
+    vin_scripts, vout_scripts = parsed
+    if source == "op_return":
+        if not isinstance(vout, int) or isinstance(vout, bool) \
+                or vout < 0 or vout >= len(vout_scripts):
+            return None
+        payload = op_return_payload(vout_scripts[vout])
+        return payload if payload else None
+    if source == "envelope":
+        if not isinstance(vin, int) or isinstance(vin, bool) \
+                or vin < 0 or vin >= len(vin_scripts):
+            return None
+        for offset, payload in envelopes_with_offsets(vin_scripts[vin]):
+            if offset == source_index:
+                return payload
+        return None
+    return None
