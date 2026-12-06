@@ -109,6 +109,28 @@ POST /api/v1/broadcast        body: {"hex":"<raw signed transaction hex>"}
 # the daemon's own rejection text; 413 = body/transaction too large; 503 =
 # this deployment has no relay (read-only mirror). No retry is ever implied:
 # a caller must not resubmit the same signed transaction on a timeout.
+
+GET  /api/v1/inscriptions/<id>
+  -> {"id":<int>,"txid":<str>,"height":<int>,"idx":<int>,
+      "source":"op_return"|"envelope","vout":<int>|null,"vin":<int>|null,
+      "source_index":<int>,"content_type":<str>,"content_hash":<str>,
+      "size_bytes":<int>,"address":<str>|null}
+# One stored inscription row (the read-only reader's metadata: data payloads
+# already on the chain - OP_RETURN output payloads and OP_FALSE OP_IF..ENDIF
+# scriptSig envelopes).  source_index is the vout index for op_return rows,
+# the byte offset of OP_FALSE in the scriptSig for envelope rows.
+# content_hash is sha256 over the raw payload bytes.  404 for a non-numeric
+# id or an unknown id.  READ-ONLY: this service never creates inscriptions
+# (the write side and the size policy are separate governance decisions).
+
+GET  /api/v1/address/<addr>/inscriptions
+  -> {"address":<str>,"truncated":true|false,
+      "inscriptions":[<same row shape as above>, ...]}
+# Inscription rows associated with <addr>, newest block first (height DESC,
+# id DESC), cap 200 with truncated=true when more exist.  The association is
+# the reader's documented holder heuristic - the first output address of the
+# transaction - NOT an ownership claim.  A valid address with none answers
+# 200 with an empty list; a malformed address is 400.
 ```
 
 Operational notes:
@@ -118,6 +140,13 @@ Operational notes:
   An existing database builds it once with
   `python3 -m maza_indexer --backfill-utxos` (idempotent, batched, safe to
   run with the service up); until it finishes the route answers 503.
+- The inscription surface (2026-12-05, read-only) has the same migration
+  shape: fresh databases are ready at open; a database that predates the
+  reader answers 503 on BOTH inscription routes until
+  `python3 -m maza_indexer --backfill-inscriptions` re-parses the stored tx
+  hex once (idempotent, resumable cursor, batched, safe to run with the
+  service up) and sets the marker.  A 503 never means "no inscriptions" -
+  it means this database has not finished its historical pass yet.
 - Both routes are rate-limited per client like v0. The relay adds no spend
   authority: a transaction it accepts is one the daemon itself validated.
 
@@ -154,6 +183,12 @@ curl -s "https://indexer.example.org/indexer/api/v0/search?q=<address-or-txid>"
 
 # GET /api/v0/stats
 curl -s https://indexer.example.org/indexer/api/v0/stats
+
+# GET /api/v1/inscriptions/<id>   (404 = unknown id; 503 = backfill pending)
+curl -s "https://indexer.example.org/indexer/api/v1/inscriptions/1"
+
+# GET /api/v1/address/<addr>/inscriptions
+curl -s "https://indexer.example.org/indexer/api/v1/address/<address>/inscriptions"
 ```
 
 Without the reverse proxy (running directly on the host):

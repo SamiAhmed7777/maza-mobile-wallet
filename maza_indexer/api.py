@@ -42,7 +42,12 @@ _RX_BLOCK = re.compile(r"^/api/v0/block/([^/?]+)$")
 _RX_PROOF = re.compile(r"^/api/v0/proof/([^/]+)/([^/?]+)$")
 _RX_UTXOS = re.compile(r"^/api/v1/utxos/([^/?]+)$")
 _RX_QR = re.compile(r"^/api/v1/qr/([^/?]+)$")
+_RX_INSC_ID = re.compile(r"^/api/v1/inscriptions/([^/?]+)$")
+_RX_INSC_ADDR = re.compile(r"^/api/v1/address/([^/?]+)/inscriptions$")
 MAX_WALLET_ADDRS = 100
+# The v1 inscription surface cap (per-address listing).  Same cap+truncated
+# convention as the v0 address history.
+INSCRIPTION_CAP = 200
 
 # Inherited address versions (chainparams.cpp): mainnet 50, testnet 9.
 ADDRESS_VERSIONS = frozenset({50, 9})
@@ -278,6 +283,12 @@ class IndexerApp:
         m = _RX_UTXOS.match(base)
         if m:
             return self.utxos(m.group(1))
+        m = _RX_INSC_ID.match(base)
+        if m:
+            return self.inscription_by_id(m.group(1))
+        m = _RX_INSC_ADDR.match(base)
+        if m:
+            return self.address_inscriptions(m.group(1))
         m = _RX_ADDRESS.match(base)
         if m:
             return self.address(m.group(1))
@@ -338,6 +349,42 @@ class IndexerApp:
             "truncated": truncated,
             "utxos": rows,
         }
+
+    def inscription_by_id(self, id_s: str) -> Tuple[int, dict]:
+        """One stored inscription row by id (v1, read-only reader surface).
+
+        404 for a non-numeric id (the proof route's "bad height" shape) and
+        for a numeric id with no row.  Both v1 inscription routes answer 503
+        while the one-time backfill is pending: a row may exist, but the
+        surface is not fully populated and partial answers would read as
+        complete.
+        """
+        if not id_s.isdigit():
+            return 404, {"error": "bad inscription id"}
+        if not self.store.inscriptions_ready():
+            return 503, {"error": "inscriptions not backfilled"}
+        row = self.store.get_inscription(int(id_s))
+        if row is None:
+            return 404, {"error": "inscription not indexed"}
+        return 200, row
+
+    def address_inscriptions(self, addr: str) -> Tuple[int, dict]:
+        """Inscription rows associated with one address (v1, read-only).
+
+        The association is the reader's documented holder heuristic (the
+        first output address of the tx), NOT an ownership claim.  A valid
+        address with none is an honest 200 with an empty list (same
+        contract as the UTXO route); a malformed address is 400; 503 while
+        the one-time backfill is pending (see inscription_by_id).
+        """
+        if not _valid_address(addr):
+            return 400, {"error": "invalid address"}
+        if not self.store.inscriptions_ready():
+            return 503, {"error": "inscriptions not backfilled"}
+        rows, truncated = self.store.inscriptions_for_address(
+            addr, cap=INSCRIPTION_CAP)
+        return 200, {"address": addr, "truncated": truncated,
+                     "inscriptions": rows}
 
     def wallet(self, body: bytes) -> Tuple[int, dict]:
         """Batched read for a wallet's whole address set (one poll = one

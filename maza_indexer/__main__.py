@@ -4,6 +4,9 @@
 block >= height (one store transaction, addresses recomputed), rewinds the
 cursor to height-1, and exits -- the next `run` re-crawls from there.
 --status prints the cursor and row counts, never credentials.
+--backfill-inscriptions is the ONE-TIME migration for the inscription
+surface: re-parses stored tx hex for rows on databases that predate the
+reader, sets the readiness marker, exits (idempotent, resumable).
 """
 
 import argparse
@@ -111,6 +114,29 @@ def _backfill_utxos(cfg: IndexerConfig, batch: int) -> int:
     return 0
 
 
+def _backfill_inscriptions(cfg: IndexerConfig, batch: int) -> int:
+    """One-time migration for the inscription surface (safe with the service
+    up: idempotent inserts in short transactions; resumable cursor; sets the
+    readiness marker at the end so the API stops answering 503)."""
+    store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
+                  integrity_max_rows=cfg.integrity_max_rows,
+                  integrity_checks_per_block=cfg.integrity_checks_per_block)
+    try:
+        if store.inscriptions_ready():
+            print("inscriptions already backfilled")
+            return 0
+
+        def _progress(n, rowid):
+            print(f"inscriptions backfill: {n} rows, through txs.rowid"
+                  f" {rowid}", file=sys.stderr)
+
+        n = store.backfill_inscriptions(batch=batch, progress=_progress)
+        print(f"inscriptions backfill complete: {n} rows inserted")
+    finally:
+        store.close()
+    return 0
+
+
 def _run(cfg: IndexerConfig) -> int:
     store = Store(cfg.db_path, integrity_every=cfg.integrity_every,
                   integrity_max_rows=cfg.integrity_max_rows,
@@ -160,8 +186,13 @@ def main(argv=None) -> int:
     parser.add_argument("--backfill-utxos", action="store_true",
                         help="one-time migration: build the per-address UTXO"
                              " index from existing outputs, then exit")
+    parser.add_argument("--backfill-inscriptions", action="store_true",
+                        help="one-time migration: re-parse stored tx hex for"
+                             " inscription rows on databases that predate the"
+                             " reader, then exit")
     parser.add_argument("--backfill-batch", type=int, default=5000,
-                        help="with --backfill-utxos: rows per transaction")
+                        help="with --backfill-utxos / --backfill-inscriptions:"
+                             " rows per transaction")
     args = parser.parse_args(argv)
     cfg = IndexerConfig.from_env()
     if args.status:
@@ -172,6 +203,8 @@ def main(argv=None) -> int:
         return _reorg_delete(cfg, args.reorg_delete)
     if args.backfill_utxos:
         return _backfill_utxos(cfg, args.backfill_batch)
+    if args.backfill_inscriptions:
+        return _backfill_inscriptions(cfg, args.backfill_batch)
     return _run(cfg)
 
 
