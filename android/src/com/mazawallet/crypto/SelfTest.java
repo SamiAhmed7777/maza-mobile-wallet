@@ -330,6 +330,8 @@ public final class SelfTest {
         sendEchoChecks();
         section("InscPolicy explorer inscription read-side (INSC-3)");
         inscPolicyChecks();
+        section("QuantumPolicy hygiene spend warnings (QUANT-1)");
+        quantumPolicyChecks();
 
         section("MerkleVerify merkle proof check (IDX-8 two-source verification)");
         merkleVerifyChecks();
@@ -1780,6 +1782,87 @@ public final class SelfTest {
         check("insc: hex render doubles the length and never throws",
                 InscPolicy.renderPayload(new byte[InscPolicy.DISPLAY_MAX_BYTES])
                         .length() == 2 * InscPolicy.DISPLAY_MAX_BYTES);
+    }
+
+    private static void quantumPolicyChecks() {
+        // addressRisk: clean single-receive, two-receives reuse, and the
+        // EXPOSED-over-REUSED priority (a spent-from address is the
+        // quantum-urgent one no matter how many times it received).
+        check("quant: clean address (zero or one observed receive)",
+                QuantumPolicy.addressRisk(0, false) == QuantumPolicy.CLEAN
+                        && QuantumPolicy.addressRisk(1, false)
+                                == QuantumPolicy.CLEAN);
+        check("quant: two or more receives are reuse",
+                QuantumPolicy.addressRisk(2, false) == QuantumPolicy.REUSED
+                        && QuantumPolicy.addressRisk(5, false)
+                                == QuantumPolicy.REUSED);
+        check("quant: spent-from is EXPOSED and outranks reuse",
+                QuantumPolicy.addressRisk(0, true) == QuantumPolicy.EXPOSED
+                        && QuantumPolicy.addressRisk(3, true)
+                                == QuantumPolicy.EXPOSED);
+        boolean negRefused = false;
+        try {
+            QuantumPolicy.addressRisk(-1, false);
+        } catch (IllegalArgumentException e) {
+            negRefused = true;
+        }
+        check("quant: negative incoming count refused", negRefused);
+
+        // txRisk: worst-of-inputs, empty-clean, mismatch/null refused.
+        check("quant: txRisk reports the WORST input class",
+                QuantumPolicy.txRisk(new int[]{0, 1, 2}, new boolean[3])
+                        == QuantumPolicy.REUSED
+                        && QuantumPolicy.txRisk(new int[]{0, 2},
+                                new boolean[]{false, true})
+                                == QuantumPolicy.EXPOSED
+                        && QuantumPolicy.txRisk(new int[]{0, 0},
+                                new boolean[]{false, false})
+                                == QuantumPolicy.CLEAN);
+        boolean mismatchRefused = false;
+        boolean nullCountsRefused = false;
+        boolean nullFlagsRefused = false;
+        try {
+            QuantumPolicy.txRisk(new int[1], new boolean[2]);
+        } catch (IllegalArgumentException e) {
+            mismatchRefused = true;
+        }
+        try {
+            QuantumPolicy.txRisk(null, new boolean[0]);
+        } catch (IllegalArgumentException e) {
+            nullCountsRefused = true;
+        }
+        try {
+            QuantumPolicy.txRisk(new int[0], null);
+        } catch (IllegalArgumentException e) {
+            nullFlagsRefused = true;
+        }
+        check("quant: txRisk empty inputs CLEAN; mismatch and nulls refused",
+                QuantumPolicy.txRisk(new int[0], new boolean[0])
+                        == QuantumPolicy.CLEAN
+                        && mismatchRefused && nullCountsRefused
+                        && nullFlagsRefused);
+
+        // Dialog contract: CLEAN (and any unknown class) suppresses the
+        // dialog entirely; EXPOSED/REUSED name their facts, never values.
+        check("quant: CLEAN dialog suppressed (null title, empty text)",
+                QuantumPolicy.warningTitle(QuantumPolicy.CLEAN) == null
+                        && QuantumPolicy.warningText(QuantumPolicy.CLEAN)
+                                .isEmpty()
+                        && QuantumPolicy.warningTitle(99) == null
+                        && QuantumPolicy.warningText(99).isEmpty());
+        check("quant: EXPOSED dialog names the exposed public key",
+                QuantumPolicy.warningText(QuantumPolicy.EXPOSED)
+                        .contains("public key")
+                        && QuantumPolicy.warningTitle(QuantumPolicy.EXPOSED)
+                                .contains("exposed"));
+        check("quant: REUSED dialog names repeat receiving",
+                QuantumPolicy.warningText(QuantumPolicy.REUSED)
+                        .contains("more than once")
+                        && QuantumPolicy.warningTitle(QuantumPolicy.REUSED)
+                                .contains("Reused"));
+        check("quant: persisted spent-from set is bounded",
+                QuantumPolicy.SPENT_SET_MAX == 64
+                        && QuantumPolicy.SPENT_SET_MAX > 0);
     }
 
     private static void scanCloseChecks() {

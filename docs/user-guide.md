@@ -101,6 +101,15 @@ A wallet without a PIN has no lock - set one.
   FALLBACK branch), so a typical payment costs about 0.0000226 MAZA.
   Change smaller than 546 sat is folded into the fee instead of creating
   a dust output (MazaCore behavior, DECISIONS.md D4).
+- **Hygiene warning (self-custody sends):** before a send whose input
+  addresses carry a hygiene concern, the app shows an explanatory
+  dialog. Two cases warn: an address that has received funds more than
+  once (reused receive address), and an address that has SPENT before
+  (its public key is already visible on-chain, which matters for
+  future quantum attacks). You can always choose **Send anyway**;
+  **Cancel** aborts and nothing is broadcast. The wallet itself keeps
+  your receive display on a fresh, unused address automatically
+  (DECISIONS.md D26).
 
 Confirmations follow the chain's defaults: one confirmation is enough to
 spend, and blocks arrive about once a minute on average (inherited node

@@ -1,6 +1,7 @@
 package com.mazawallet;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -29,6 +30,7 @@ import com.mazawallet.crypto.FeePolicy;
 import com.mazawallet.crypto.GapPolicy;
 import com.mazawallet.crypto.MazaUri;
 import com.mazawallet.crypto.NetworkParams;
+import com.mazawallet.crypto.QuantumPolicy;
 import com.mazawallet.crypto.SendEchoTracker;
 import com.mazawallet.crypto.TxBuilder;
 
@@ -43,8 +45,13 @@ import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * "My Wallet": self-custody section (BIP39 seed + local signing). The server
@@ -85,6 +92,14 @@ public final class SelfCustody {
      *  change chain needs no extra floor: changeIndex already persists and
      *  windowBound() covers changeIndex+1 (the judge recovery invariant). */
     private static final String KEY_RECV_WINDOW = "recv_window";
+    /** QUANT-1: addresses this wallet has SPENT FROM (comma-joined),
+     *  persisted bounded (QuantumPolicy.SPENT_SET_MAX, oldest dropped).
+     *  A spent-from address's public key is exposed on-chain - the fact
+     *  the hygiene warning dialog needs. Client-observed only: a seed
+     *  restored on a fresh install does not know exposures it has not
+     *  observed again (documented in DECISIONS.md D26). Base58 addresses
+     *  never contain commas, so the join/split round-trip is exact. */
+    private static final String KEY_SPENT_ADDRS = "spent_addrs";
     /** M10: the flat 10000-sat constant is gone - the send flow now pays
      *  FeePolicy.feeForSize(signedTxBytes), the MazaCore GetMinimumFee
      *  cold-start mirror (fallback 10000 sat/kB, wallet.h:49 + fees.cpp
@@ -121,6 +136,16 @@ public final class SelfCustody {
     /** Last usage scan of the receive chain (UI-thread only; null until the
      *  first refresh with usage surfaces returns). Drives NEXT/auto-advance. */
     private boolean[] lastRecvUsed;
+    /** QUANT-1: observed incoming-receive count per address this wallet
+     *  derives (both chains), from the same refresh surfaces as the gap
+     *  scan. Written on the refresh worker inside applyGapScan (UI), read
+     *  on the send worker - volatile closes the cross-thread race. */
+    private volatile Map<String, Integer> lastIncomingByAddr;
+    /** QUANT-1: spent-from facts + their persisted form. The send worker
+     *  reads and the post-broadcast write runs on the same worker; prefs
+     *  writes are serialized under spentLock. */
+    private final Object spentLock = new Object();
+    private LinkedHashSet<String> spentFromCache = new LinkedHashSet<>();
     /** M14: last-seen watch-set balance in sats (memory-only per session;
      *  the first sample of a session never notifies - NotifyPolicy.shouldFire). */
     private volatile Long lastWatchSats;
@@ -161,6 +186,10 @@ public final class SelfCustody {
         this.changeIndex = prefs.getInt(KEY_CHANGE_IDX, 0);
         this.recvWindow = Math.max(ADDR_COUNT,
                 prefs.getInt(KEY_RECV_WINDOW, ADDR_COUNT));
+        synchronized (spentLock) {
+            spentFromCache = loadSpentSet(
+                    prefs.getString(KEY_SPENT_ADDRS, ""));
+        }
         this.root = column();
         String[] words = null;
         try {
@@ -448,6 +477,13 @@ public final class SelfCustody {
             // nothing about this wallet's money - reset the echo suppression
             // with the seed (unlike the bench tracker, which survives).
             watchEcho.resetForNewSeed();
+            // QUANT-1: same continuity rule - the old seed's spent-from
+            // facts describe the OLD wallet's exposed keys; a fresh or
+            // imported seed starts with no observed exposures.
+            synchronized (spentLock) {
+                spentFromCache = new LinkedHashSet<>();
+                prefs.edit().remove(KEY_SPENT_ADDRS).apply();
+            }
             recvWindow = ADDR_COUNT;
             prefs.edit().putInt(KEY_RECV_IDX, 0)
                     .putInt(KEY_CHANGE_IDX, 0)
@@ -901,6 +937,7 @@ public final class SelfCustody {
     private void applyGapScan(GapScan scan) {
         if (scan == null) return;
         lastRecvUsed = scan.recvUsed;
+        lastIncomingByAddr = scan.incomingByAddr;
         int high = GapPolicy.highestUsed(scan.recvUsed);
         if (growRecvWindow(GapPolicy.windowFor(high, ADDR_COUNT))) {
             ensureWatchImported();
@@ -1099,10 +1136,12 @@ public final class SelfCustody {
         byte[] raw = null;
         String changeAddress = null;
         List<TxBuilder.Output> outputs = new ArrayList<>();
+        List<String> finalSel = null; // QUANT-1: the last attempt's inputs
         for (int attempt = 0; attempt < 8; attempt++) {
             long target = Math.addExact(amountSats, fee);
             List<TxBuilder.Input> inputs = new ArrayList<>();
             List<Bip32.Node> signers = new ArrayList<>();
+            List<String> selNow = new ArrayList<>();
             long total = 0;
             for (JSONObject u : confirmed) {
                 String address = u.optString("address", "");
@@ -1116,9 +1155,11 @@ public final class SelfCustody {
                         hexToBytes(u.optString("txid", "")), u.optInt("vout", 0),
                         Bip44Maza.p2pkhScript(key), value));
                 signers.add(key);
+                selNow.add(address);
                 total = Math.addExact(total, value);
                 if (total >= target) break;
             }
+            finalSel = selNow;
             if (inputs.isEmpty()) {
                 throw new IllegalArgumentException("No confirmed funds available.");
             }
@@ -1166,6 +1207,21 @@ public final class SelfCustody {
             throw new IllegalArgumentException(
                     "Fee did not stabilize; send aborted before broadcast.");
         }
+
+        // QUANT-1: hygiene gate on the FINAL selection - the exact inputs
+        // this tx spends. REUSED/EXPOSED facts warn with an explanation;
+        // the user can cancel and nothing is broadcast (fail closed: a
+        // missed or timed-out dialog cancels too).
+        int risk = QuantumPolicy.txRisk(
+                incomingCountsFor(finalSel), spentFlagsFor(finalSel));
+        if (risk != QuantumPolicy.CLEAN) {
+            AppLog.i("send hygiene warn class=" + risk);
+            if (!confirmHygiene(risk)) {
+                throw new IllegalArgumentException(
+                        "Send cancelled at the hygiene warning; "
+                                + "nothing was broadcast.");
+            }
+        }
         final long feeF = fee;
         ui.post(() -> feeLabelTv.setText("fee " + fmt(feeF / (double) COIN)
                 + " MAZA (" + feeF + " sat)"));
@@ -1204,6 +1260,11 @@ public final class SelfCustody {
             changeIndex++;
             prefs.edit().putInt(KEY_CHANGE_IDX, changeIndex).apply();
         }
+        // QUANT-1: the spent inputs just REVEALED their public keys
+        // on-chain - record them so the next spend from those addresses
+        // warns (EXPOSED). Best-effort, after the broadcast that already
+        // happened: a persistence failure must never fail the send.
+        rememberSpentFrom(finalSel);
         String shortId = txid.length() > 12
                 ? txid.substring(0, 6) + ".." + txid.substring(txid.length() - 4)
                 : txid;
@@ -1307,10 +1368,16 @@ public final class SelfCustody {
     private static final class GapScan {
         final boolean[] recvUsed;   // indexed 0..bound-1
         final int bound;
+        /** QUANT-1: observed incoming-receive count per derived address
+         *  (both chains) from the history surface; possibly empty, never
+         *  null when the scan is non-null. */
+        final Map<String, Integer> incomingByAddr;
 
-        GapScan(boolean[] recvUsed, int bound) {
+        GapScan(boolean[] recvUsed, int bound,
+                Map<String, Integer> incomingByAddr) {
             this.recvUsed = recvUsed;
             this.bound = bound;
+            this.incomingByAddr = incomingByAddr;
         }
     }
 
@@ -1327,7 +1394,135 @@ public final class SelfCustody {
         if (seen == 0) {
             return null; // no usage surfaces yet - nothing to decide from
         }
-        return new GapScan(used, bound);
+        return new GapScan(used, bound, incomingCountScan(txs, bound));
+    }
+
+    /** QUANT-1: counts received-on occasions per derived address from the
+     *  history rows (amount >= 0), both chains, within the shared bound.
+     *  UTXO rows do NOT count (an unspent output is not a second receive);
+     *  bounded by the backend's capped history list (D26). */
+    private Map<String, Integer> incomingCountScan(JSONArray txs, int bound) {
+        Map<String, Integer> out = new HashMap<>();
+        if (txs == null) return out;
+        Set<String> derived = derivedAddressSet(bound);
+        for (int i = 0; i < txs.length(); i++) {
+            JSONObject t = txs.optJSONObject(i);
+            if (t == null) continue;
+            if (t.optDouble("amount", 0) < 0) continue;
+            String addr = t.optString("address", "");
+            if (addr.isEmpty() || !derived.contains(addr)) continue;
+            Integer cur = out.get(addr);
+            out.put(addr, cur == null ? 1 : cur + 1);
+        }
+        return out;
+    }
+
+    /** QUANT-1: every address this wallet derives on either chain within
+     *  the shared bound (keyAt caches the derivations across scans). */
+    private Set<String> derivedAddressSet(int bound) {
+        Set<String> out = new java.util.HashSet<>();
+        for (int idx = 0; idx < bound; idx++) {
+            out.add(Bip44Maza.address(
+                    keyAt(Bip44Maza.RECEIVE_CHAIN, idx), net()));
+            out.add(Bip44Maza.address(
+                    keyAt(Bip44Maza.CHANGE_CHAIN, idx), net()));
+        }
+        return out;
+    }
+
+    // -------------------------------------------------------------- QUANT-1
+
+    /** Per-input observed incoming counts for the hygiene gate (a
+     *  missing fact reads 0 - no observed reuse, not a fabricated one). */
+    private int[] incomingCountsFor(List<String> addresses) {
+        int[] out = new int[addresses.size()];
+        Map<String, Integer> seen = lastIncomingByAddr;
+        for (int i = 0; i < out.length; i++) {
+            Integer n = seen == null ? null : seen.get(addresses.get(i));
+            out[i] = n == null ? 0 : n;
+        }
+        return out;
+    }
+
+    /** Per-input spent-from flags (persisted, client-observed facts). */
+    private boolean[] spentFlagsFor(List<String> addresses) {
+        boolean[] out = new boolean[addresses.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = spentFromContains(addresses.get(i));
+        }
+        return out;
+    }
+
+    /** QUANT-1: the hygiene warning dialog. Runs on the send worker;
+     *  shows the dialog on the UI thread and blocks until the user
+     *  answers. Bounded: a timed-out or impossible dialog CANCELS
+     *  (fail closed - nothing broadcasts on a missed answer). */
+    private boolean confirmHygiene(int risk) {
+        final boolean[] go = {false};
+        final CountDownLatch latch = new CountDownLatch(1);
+        ui.post(() -> {
+            try {
+                new AlertDialog.Builder(act)
+                        .setTitle(QuantumPolicy.warningTitle(risk))
+                        .setMessage(QuantumPolicy.warningText(risk))
+                        .setPositiveButton("Send anyway",
+                                (d, w) -> { go[0] = true; latch.countDown(); })
+                        .setNegativeButton("Cancel",
+                                (d, w) -> latch.countDown())
+                        .setOnCancelListener(d -> latch.countDown())
+                        .show();
+            } catch (Throwable t) {
+                latch.countDown(); // no dialog possible: cancel (fail closed)
+            }
+        });
+        try {
+            return latch.await(120, TimeUnit.SECONDS) && go[0];
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    /** QUANT-1: record just-spent addresses (their public keys are now
+     *  exposed on-chain) so the NEXT spend from any of them warns
+     *  EXPOSED. Bounded to QuantumPolicy.SPENT_SET_MAX, oldest dropped;
+     *  persisted comma-joined. NEVER prints or logs an address. */
+    private void rememberSpentFrom(List<String> addresses) {
+        if (addresses == null || addresses.isEmpty()) return;
+        synchronized (spentLock) {
+            for (String a : addresses) {
+                if (a == null || a.isEmpty()) continue;
+                spentFromCache.remove(a);
+                spentFromCache.add(a);
+            }
+            while (spentFromCache.size() > QuantumPolicy.SPENT_SET_MAX) {
+                java.util.Iterator<String> it = spentFromCache.iterator();
+                it.next();
+                it.remove();
+            }
+            StringBuilder sb = new StringBuilder();
+            for (String a : spentFromCache) {
+                sb.append(a).append(',');
+            }
+            prefs.edit().putString(KEY_SPENT_ADDRS, sb.toString()).apply();
+        }
+    }
+
+    private boolean spentFromContains(String addr) {
+        if (addr == null || addr.isEmpty()) return false;
+        synchronized (spentLock) {
+            return spentFromCache.contains(addr);
+        }
+    }
+
+    /** Parses the persisted comma-joined spent-from set (blank-tolerant). */
+    private static LinkedHashSet<String> loadSpentSet(String joined) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        if (joined == null || joined.isEmpty()) return out;
+        for (String a : joined.split(",")) {
+            if (!a.isEmpty()) out.add(a);
+        }
+        return out;
     }
 
     /** Marks used[chain0 index] for every row address this wallet derives.

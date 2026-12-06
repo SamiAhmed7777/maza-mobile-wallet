@@ -1146,6 +1146,49 @@ shows the indexer's inscription surface read-only:
   (retry row, client route, parse-to-empty-on-error, guarded chip
   insertion via indexOfChild, holder extraction).
 
+## D26 — Quantum-hygiene spend warnings (QUANT-1, added 2026-12-06)
+
+Sami ask 2026-12-04 (client-side UX; NO policy gate - zero consensus
+impact, no fee/confirmation/URI parameter touched). The wallet WARNs
+before a self-custody send whose inputs carry a hygiene concern; the
+user can always confirm and send anyway:
+
+- Model (P2PKH mechanics, script/standard.cpp): SPENDING an address
+  reveals its public key in the input scriptSig. Once a
+  cryptographically relevant quantum computer exists, a revealed
+  public key yields the private key (Shor), so sats that SIT on a
+  spent-from address are the easiest target - class EXPOSED. An
+  address that received on two or more observed occasions is class
+  REUSED (hygiene: one address per receive). EXPOSED outranks REUSED.
+- The gate audits the FINAL selected input set (the exact inputs the
+  tx spends, captured after the M10 fee fixpoint stabilizes), not a
+  pre-selection guess. REUSED or EXPOSED shows an explanatory dialog
+  (crypto/QuantumPolicy.warningText; Send anyway / Cancel); Cancel
+  aborts BEFORE the change-address import and broadcast - nothing is
+  sent. The dialog await is bounded (120 s) and fails CLOSED: a timed
+  out or impossible dialog cancels the send.
+- Fact bounds, honest (D15 style): incoming counts come from the
+  backend history surface (capped row list - an aged-out receive is
+  invisible); the spent-from set is CLIENT-OBSERVED (this wallet's
+  own successful broadcasts, persisted bounded at 64 addresses,
+  oldest dropped; comma-joined in prefs under `spent_addrs`). A seed
+  restored on a fresh install does not know exposures it has not
+  observed again, and the set resets WITH the seed (the M32
+  continuity rule: a new seed's money says nothing about the old
+  wallet's facts).
+- CLEAN inputs send exactly as before: no dialog, no added network
+  call, no added latency beyond zero - the gate reads facts the
+  refresh surfaces already fetched and persisted.
+- Auto-fresh receive display (the item's other half) was ALREADY
+  shipped by M11-i: applyGapScan advances the receive display off a
+  used address and NEXT never lands on one (GapPolicy.nextAfter).
+- UTXO consolidation prompt (exposed-key cleanup suggestion) is the
+  filed follow-up QUANT-2 - NOT part of this change.
+- Pins: crypto/QuantumPolicy.java (SelfTest quantumPolicyChecks,
+  10 checks) + tests/test_quantum_policy_wiring.py wiring contract
+  (purity, gate-before-broadcast ordering, fail-closed bounded await,
+  spent-set lifecycle, count-only log line).
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation
