@@ -10,31 +10,27 @@ import java.net.URISyntaxException;
 public final class IndexerClient {
     public static final String KEY_INDEXER_URL = "indexer_url";
 
+    /** IDX-12-b: the indexer's own public front door (mainnet). The
+     *  indexer moved here 2026-12-06; the walletbench origin's /indexer
+     *  route was retired, so the saved walletbench endpoint is NO LONGER
+     *  an input to this resolution - the wallet API and the indexer are
+     *  separate surfaces. */
+    public static final String DEFAULT_INDEXER_BASE =
+            "https://mazaexplorer.samitest.space";
+
     private final String baseUrl;
 
     public IndexerClient(String baseUrl) {
         this.baseUrl = stripSlash(baseUrl);
     }
 
-    /** Override wins; otherwise use the saved wallet endpoint's origin. */
+    /** A non-empty indexer_url override wins; otherwise the default home.
+     *  Returns null only for a MALFORMED override (Explorer shows its
+     *  no-indexer note) - never because no endpoint is saved. */
     public static String configuredBase(SharedPreferences prefs) {
         String override = clean(prefs.getString(KEY_INDEXER_URL, ""));
         if (override.length() != 0) return validHttpBase(override);
-        if (!prefs.contains(MainActivity.KEY_URL)) return null;
-        String saved = clean(prefs.getString(MainActivity.KEY_URL, ""));
-        if (saved.length() == 0) return null;
-        try {
-            URI uri = new URI(saved);
-            String scheme = uri.getScheme();
-            String host = uri.getHost();
-            if (host == null || !("http".equalsIgnoreCase(scheme)
-                    || "https".equalsIgnoreCase(scheme))) return null;
-            URI origin = new URI(scheme.toLowerCase(), null, host, uri.getPort(),
-                    null, null, null);
-            return origin.toASCIIString() + "/indexer";
-        } catch (URISyntaxException e) {
-            return null;
-        }
+        return DEFAULT_INDEXER_BASE;
     }
 
     private static String validHttpBase(String value) {

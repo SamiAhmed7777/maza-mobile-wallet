@@ -39,11 +39,18 @@ bottom as history, not as open items.**
   `/api/v1/wallet` (batched), `/api/v1/qr/<addr>`, `/api/v1/broadcast`.
   The indexer moved here 2026-12-06; the former
   `mazatest.sami-host.me/indexer` route was RETIRED and answers 404.
-  Consequence for shipped builds (recorded with the cutover): APKs that
-  construct indexer URLs from the saved walletbench origin + `/indexer`
-  (`MainActivity.DEFAULT_URL`) 404 their explorer calls until a build
-  decouples the indexer origin from the walletbench origin; the
-  walletbench origin itself is unchanged and still serves the wallet.
+  App-side decouple (IDX-12-b, landed 2026-12-06): the app resolves the
+  indexer origin independently of the walletbench endpoint -
+  `IndexerClient.DEFAULT_INDEXER_BASE` (this home) or a non-empty
+  `indexer_url` override; builds carrying the decouple construct direct
+  root paths (`/api/v1/...`) against that origin, and the old
+  derivation (saved walletbench origin + `/indexer`, plus its accidental
+  double-prefix through Api.http's base+path concatenation) is removed.
+  Pref persistence (established rule): an install updated in place keeps
+  a saved `indexer_url` override, so a stale override pointing at the
+  retired route still 404s until it is edited or cleared; fresh
+  installs get the new default. The walletbench origin itself is
+  unchanged and still serves the wallet.
 - Walletbench front door: `https://mazatest.sami-host.me` - unchanged.
   `/api/price` - public display feed, no credential - stays here.
 - UTXO index: 13,333,002 rows; the three largest addresses match the node's
@@ -59,7 +66,7 @@ bottom as history, not as open items.**
     # package: name='com.mazawallet' versionCode='7' versionName='1.2.3'
     /opt/android-sdk/build-tools/34.0.0/apksigner verify --print-certs \
         android/releases/maza-wallet-v1.2.3.apk
-    bash run-tests.sh          # 1146 tests OK (skipped=4) + 28 v2 API tests OK
+    bash run-tests.sh          # 1155 tests OK (skipped=4) + 28 v2 API tests OK
 
 The APK itself is not bundled in text artifacts (it is a binary); the three
 commands above are the verifiable record of what it is.

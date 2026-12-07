@@ -795,14 +795,27 @@ public final class SelfCustody {
         }, "selfcustody-refresh-public").start();
     }
 
+    /** IDX-12-b: the indexer origin is its own surface - the public
+     *  default home or an indexer_url override, read from the MAIN prefs
+     *  file (where ExplorerActivity and the Settings override live).
+     *  Throws on a malformed override: every caller surfaces the failure
+     *  visibly (refresh note / QR error / send error) instead of silently
+     *  falling back. */
+    private String indexerBase() throws IOException {
+        String base = IndexerClient.configuredBase(
+                act.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE));
+        if (base == null) throw new IOException("no indexer configured");
+        return base;
+    }
+
     /** One batched read for the whole derived address set. */
     private JSONObject publicBatch() throws IOException, JSONException {
         JSONArray addrs = new JSONArray();
         for (String a : allAddresses()) addrs.put(a);
         JSONObject body = new JSONObject().put("addresses", addrs);
         Api.Resp r = Net.withRetry("POST", "/api/v1/wallet",
-                () -> Api.http(host.baseUrl() + "/indexer", null, "POST",
-                        "/indexer/api/v1/wallet", body));
+                () -> Api.http(indexerBase(), null, "POST",
+                        "/api/v1/wallet", body));
         if (r.code != 200) throw new IOException("indexer HTTP " + r.code);
         return r.json();
     }
@@ -1056,10 +1069,10 @@ public final class SelfCustody {
         new Thread(() -> {
             try {
                 final String qPath = BuildMode.PUBLIC
-                        ? "/indexer/api/v1/qr/" + addr
+                        ? "/api/v1/qr/" + addr
                         : "/api/qr.png?addr=" + addr;
                 final String qBase = BuildMode.PUBLIC
-                        ? host.baseUrl() + "/indexer" : host.baseUrl();
+                        ? indexerBase() : host.baseUrl();
                 Api.Resp r = Net.withRetry("GET",
                         BuildMode.PUBLIC ? "/api/v1/qr" : "/api/qr.png",
                         () -> Api.http(qBase, host.token(), "GET", qPath, null));
@@ -1296,9 +1309,9 @@ public final class SelfCustody {
 
         JSONObject body = new JSONObject().put("hex", hex);
         final String bBase = BuildMode.PUBLIC
-                ? host.baseUrl() + "/indexer" : host.baseUrl();
+                ? indexerBase() : host.baseUrl();
         final String bPath = BuildMode.PUBLIC
-                ? "/indexer/api/v1/broadcast" : "/api/broadcast";
+                ? "/api/v1/broadcast" : "/api/broadcast";
         Api.Resp b = Net.withRetry("POST",
                 BuildMode.PUBLIC ? "/api/v1/broadcast" : "/api/broadcast",
                 () -> Api.http(bBase, host.token(), "POST", bPath, body));

@@ -116,7 +116,12 @@ class RetryTableTest(unittest.TestCase):
         for name, path in (("MainActivity.java", MAIN_ACTIVITY),
                            ("SelfCustody.java", SELF_CUSTODY)):
             code = strip_comments(read_text(path))
-            hosts[name] = set(re.findall(r'"(/api/[^"?]+)', code))
+            # IDX-12-b: prefix-composed request paths carry a trailing
+            # slash (e.g. "/api/v1/qr/" + addr rides the "/api/v1/qr"
+            # row); the policy identity is the slash-less route, so
+            # normalize before diffing.
+            hosts[name] = {p.rstrip("/")
+                           for p in re.findall(r'"(/api/[^"?]+)', code)}
         registered = {row["path"] for row in self.rows}
         for name, used in hosts.items():
             with self.subTest(source=name):

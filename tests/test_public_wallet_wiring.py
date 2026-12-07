@@ -60,11 +60,28 @@ class TestNoCredentialScreen(unittest.TestCase):
 
 class TestPublicSurfaces(unittest.TestCase):
     def test_wallet_reads_and_relays_through_indexer(self):
+        # IDX-12-b: public-mode reads and relay ride the DECOUPLED indexer
+        # origin; request path and retry-table identity now coincide
+        # (no /indexer prefix in the path - the origin carries it if at all).
         text = _read(SRC, "SelfCustody.java")
-        self.assertRegex(text, r'"/indexer/api/v1/wallet"')
-        self.assertRegex(text, r'"/indexer/api/v1/broadcast"')
-        self.assertRegex(text, r'"/api/v1/wallet"')   # retry-table identity
+        self.assertRegex(text, r'"/api/v1/wallet"')
         self.assertRegex(text, r'"/api/v1/broadcast"')
+        # The retired composition (walletbench origin + /indexer prefix,
+        # 404 since the 2026-12-06 migration) must be gone everywhere.
+        self.assertNotRegex(text, r'"/indexer/api/v1/')
+        self.assertNotRegex(text, r'host\.baseUrl\(\)\s*\+\s*"/indexer"')
+
+    def test_public_sites_resolve_the_dedicated_origin(self):
+        # IDX-12-b: every public-mode indexer request resolves its base
+        # through IndexerClient.configuredBase on the MAIN prefs file
+        # (where the Settings override lives) - never the walletbench
+        # endpoint, never the selfcustody prefs file.
+        text = _read(SRC, "SelfCustody.java")
+        self.assertRegex(text, r"IndexerClient\.configuredBase\(")
+        self.assertRegex(
+            text,
+            r"getSharedPreferences\(\s*MainActivity\.PREFS\s*,\s*Context\.MODE_PRIVATE\s*\)")
+        self.assertRegex(text, r"no indexer configured")
 
     def test_public_import_is_a_noop(self):
         text = _read(SRC, "SelfCustody.java")
@@ -72,8 +89,11 @@ class TestPublicSurfaces(unittest.TestCase):
             text, r"if\s*\(\s*BuildMode\.PUBLIC\s*\)\s*return true\s*;")
 
     def test_qr_uses_public_route_in_public_mode(self):
+        # IDX-12-b: the QR path loses the /indexer prefix - the request
+        # rides the decoupled indexer origin.
         text = _read(SRC, "SelfCustody.java")
-        self.assertRegex(text, r'"/indexer/api/v1/qr/"')
+        self.assertRegex(text, r'"/api/v1/qr/"')
+        self.assertNotRegex(text, r'"/indexer/api/v1/qr/"')
 
     def test_retry_table_pins_relay_at_one_attempt(self):
         text = _read(SRC, "Net.java")

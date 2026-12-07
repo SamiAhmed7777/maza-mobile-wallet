@@ -59,13 +59,18 @@ class ExplorerWiring(unittest.TestCase):
                     "explorer_search", "explorer_no_indexer", "explorer_unknown"):
             self.assertIn('name="%s"' % key, strings)
 
-    def test_client_derives_origin_and_honors_override(self):
+    def test_client_resolves_dedicated_origin_and_honors_override(self):
+        # IDX-12-b: the indexer origin is decoupled from the walletbench
+        # endpoint - override wins, otherwise the default public home.
         client = read("android", "src", "com", "mazawallet", "IndexerClient.java")
         self.assertIn('KEY_INDEXER_URL = "indexer_url"', client)
         self.assertIn('prefs.getString(KEY_INDEXER_URL, "")', client)
-        self.assertIn('origin.toASCIIString() + "/indexer"', client)
-        self.assertIn("uri.getHost()", client)
-        self.assertIn("prefs.contains(MainActivity.KEY_URL)", client)
+        self.assertRegex(
+            client,
+            r"DEFAULT_INDEXER_BASE\s*=\s*\"https://mazaexplorer\.samitest\.space\"")
+        # The saved walletbench endpoint is no longer an input.
+        self.assertNotIn("MainActivity.KEY_URL", client)
+        self.assertNotIn('origin.toASCIIString() + "/indexer"', client)
 
     def test_wiring_stays_out_of_main_activity(self):
         main = read("android", "src", "com", "mazawallet", "MainActivity.java")
