@@ -2,7 +2,7 @@
 """M6 APK distribution channel route installer (runs ON samihost, as root).
 
 Installs OR rotates the auth-gated /apk/* static route inside the
-mazatest.sami-host.me vhost in ALL THREE caddy config sources (live Caddyfile +
+mazamobile.samitest.space vhost in ALL THREE caddy config sources (live Caddyfile +
 guard protected-blocks.txt + .pre-guard) so panel regens preserve it.
 
 Modes (automatic, must be uniform across the three sources):

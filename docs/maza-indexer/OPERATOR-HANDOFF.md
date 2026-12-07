@@ -55,10 +55,20 @@ bottom as history, not as open items.**
   a saved `indexer_url` override, so a stale override pointing at a
   retired home still 404s - or renders the apex SPA - until it is
   edited or cleared; fresh
-  installs get the new default. The walletbench origin itself is
-  unchanged and still serves the wallet.
-- Walletbench front door: `https://mazatest.sami-host.me` - unchanged.
-  `/api/price` - public display feed, no credential - stays here.
+  installs get the new default. The walletbench origin itself moved the
+  same evening (front-door bullet below); its new home still serves the
+  wallet.
+- Walletbench front door: `https://mazamobile.samitest.space` - moved here
+  2026-12-06 evening when the former `mazatest.sami-host.me` site block was
+  removed from the Caddy config (and both guard sources) and the old host's
+  DNS retired; the old host no longer answers.
+  `/api/price` - public display feed, no credential - stays on this front
+  door. Pref persistence (established rule) applies to the WALLET endpoint
+  too: an install updated in place keeps its saved endpoint, so existing
+  installs still hold the dead `mazatest.sami-host.me` and fail TLS until
+  the Connect field is edited (or the app is reinstalled); fresh installs
+  get the new default. The APK download route moved with the vhost:
+  `https://mazamobile.samitest.space/apk/` (same HTTP Basic credential).
 - UTXO index: 13,333,002 rows; the three largest addresses match the node's
   `listunspent` exactly (10,000 MAZA; 81,366 MAZA; 63,633.93 MAZA).
 - External route verification: `docs/maza-indexer/LIVE-VERIFY-2026-12-04.txt`.

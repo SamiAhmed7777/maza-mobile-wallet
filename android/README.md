@@ -7,7 +7,7 @@ use plain HTTP on a trusted local transport).
 ## Connect flow
 
 - **Server URL** — pre-filled with the maintainers' public TEST endpoint
-  `https://mazatest.sami-host.me`; the field is user-editable, so any
+  `https://mazamobile.samitest.space`; the field is user-editable, so any
   walletbench host works (your own instance on a LAN, an SSH tunnel, a
   reverse proxy — whatever you self-host; see the repo README Quickstart).
 - **Token** — the bench token for that endpoint, delivered out of band by

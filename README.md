@@ -84,7 +84,7 @@ bash android/build-apk.sh --release  # release build -> android/releases/
 Install the APK on any Android 7+ device, enter a walletbench server URL
 and token on the Connect screen, and the wallet is live. The shipped
 default endpoint is a token-gated TEST service run by the maintainers
-(`https://mazatest.sami-host.me`); the field is user-editable — point it
+(`https://mazamobile.samitest.space`); the field is user-editable — point it
 at your own backend (step 2) for anything real.
 
 ### 2. Run the backend (walletbench)

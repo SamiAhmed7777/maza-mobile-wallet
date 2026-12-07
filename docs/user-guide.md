@@ -35,7 +35,7 @@ server's play funds; the send card inside the WALLET tab says
    yourself: `bash android/build-apk.sh`).
 2. Open the app. You land on the Connect screen.
 3. Enter the **server URL** (the app pre-fills the public test endpoint,
-   `https://mazatest.sami-host.me`; leave it unless you were told
+   `https://mazamobile.samitest.space`; leave it unless you were told
    otherwise) and the **token** your operator sent you.
 4. Tap **Connect**. The token is kept in memory for this session only -
    it is never written to the device, and you re-type it next session.

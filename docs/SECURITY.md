@@ -20,7 +20,8 @@ Assessed:
   storage, PIN lock, transaction construction and signing, HTTP client,
   manifest surface).
 - The `walletbench` backend under `walletbench/` as deployed at the public TEST
-  endpoint `mazatest.sami-host.me`.
+  endpoint `mazamobile.samitest.space` (moved here 2026-12-06 when the former
+  `mazatest.sami-host.me` vhost was removed and its DNS retired).
 - The two spending paths the API exposes, each scoped separately in section 7.
 
 Not assessed / out of scope:
@@ -59,8 +60,8 @@ Components and trust boundaries:
   the `WB_TOKEN` environment variable. It talks to `mazad` over local RPC
   (`walletbench/chain.py`, `WalletRPC`).
 - Trust boundary 1: device to server, over HTTPS to
-  `https://mazatest.sami-host.me` (default URL in
-  `android/src/com/mazawallet/MainActivity.java:58`; the field stays
+  `https://mazamobile.samitest.space` (default URL in
+  `android/src/com/mazawallet/MainActivity.java:89`; the field stays
   user-editable). All application state crossing this boundary is public
   chain data plus a bearer token. Private keys and mnemonics never cross it
   (section 6.3).
@@ -349,10 +350,13 @@ numeric PIN is a 10,000-entry keyspace). The PIN is a screen-lock-class
 control; the keystore is the root of seed secrecy. Both statements match
 `DECISIONS.md` D11's recorded residual.
 
-### 6.2 Endpoint compromise (`mazatest.sami-host.me`)
+### 6.2 Endpoint compromise (`mazamobile.samitest.space`)
 
 Public TEST front door: Caddy terminating TLS with an ACME certificate, then
-`walletbench` behind it. There is no authentication at the proxy layer; all
+`walletbench` behind it. (IDX-13, 2026-12-06: this front door used to be
+`mazatest.sami-host.me`; the vhost was removed and its DNS retired. The
+analysis below is hostname-independent and applies unchanged to the new
+home.) There is no authentication at the proxy layer; all
 authorization is the single bearer token checked in the service
 (`deploy/PUBLIC-HOSTING.md` sections 3-4).
 
@@ -557,8 +561,9 @@ Release battery: `/root/.hermes/skills/maza-mobile-wallet/scripts/beta-gate.sh`
 is an OPERATOR-SIDE script and is not a repo artifact. It
 runs 10 checks (APK integrity and size, `apksigner verify`, APK contents/no native
 libs, manifest permissions + `allowBackup` + no `debuggable`, dangerous-API
-grep, endpoint allowlist for `mazatest.sami-host.me`, secret sweep, Bearer
-shape, manifest version/SDK attributes, evidence directory present). Zero
+grep, endpoint allowlist for `mazamobile.samitest.space`, secret sweep, Bearer
+shape, manifest version/SDK attributes, evidence directory present; the run
+prints 17 PASS lines because several checks assert sub-conditions). Zero
 `FAIL:` lines is the release condition. It is not reproducible from a clone of
 this repository alone.
 

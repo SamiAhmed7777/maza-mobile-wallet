@@ -4,6 +4,18 @@ This is the complete recipe for what `mazatest.sami-host.me` is: a public
 HTTPS front door in front of a walletbench instance, so the Android wallet
 works from any machine with no VPN, no signup, and no special network.
 
+> FRONT-DOOR NOTE (IDX-13, 2026-12-06 evening): the DEPLOYED front door
+> moved to `https://mazamobile.samitest.space` — the `mazatest.sami-host.me`
+> site block was removed from the Caddy config and both guard sources and
+> the old host's DNS was retired. The mazatest-specific commands and
+> transcripts below are capture-time provenance for the recipe and are kept
+> verbatim; the recipe steps apply unchanged with the new hostname
+> substituted (the `/apk/*` auth-gated route carried over with the same
+> bcrypt credential).
+
+Current live readback: `curl https://mazamobile.samitest.space/` -> 200,
+`/api/state` -> 401 `{"error": "locked"}`, `/api/price` -> 200.
+
 The live `mazatest` endpoint is a TEST deployment and is expected to be
 dismantled when the project ends. Whoever hosts the official server repeats
 these steps on their own box — nothing here is specific to our machines

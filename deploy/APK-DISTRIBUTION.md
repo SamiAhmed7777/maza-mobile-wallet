@@ -5,9 +5,13 @@ door at an auth-gated static path. This is the standing channel Sami (and later
 testers, if Payu widens distribution) use to fetch the current signed release
 build without SSH or Telegram file-transfer round trips.
 
-    https://mazatest.sami-host.me/apk/maza-wallet-v1.1.0.apk
-    https://mazatest.sami-host.me/apk/INDEX.txt
-    https://mazatest.sami-host.me/apk/maza-wallet-v1.1.0.apk.sha256
+    https://mazamobile.samitest.space/apk/maza-wallet-v1.1.0.apk
+    https://mazamobile.samitest.space/apk/INDEX.txt
+    https://mazamobile.samitest.space/apk/maza-wallet-v1.1.0.apk.sha256
+
+Moved here 2026-12-06 (IDX-13) from the retired `mazatest.sami-host.me`
+vhost; the `/apk/*` route and its HTTP Basic credential carried over
+unchanged.
 
 Auth: HTTP Basic, user `maza`. The password is a DEDICATED download credential,
 delivered to Sami by Telegram DM only; it is NOT the walletbench API token and
@@ -23,7 +27,7 @@ params — URL tokens leak into logs and parser surfaces; same rule as the API).
   nothing to anonymous clients — no version or checksum metadata without the
   credential, and `file_server` runs without browse so there is no directory
   listing either.
-- Route (inside the guard-protected `mazatest.sami-host.me` vhost; must live in
+- Route (inside the guard-protected `mazamobile.samitest.space` vhost; must live in
   ALL THREE of `/etc/caddy/Caddyfile`,
   `/var/lib/caddy-guard/protected-blocks.txt`, and
   `/var/lib/caddy-guard/protected-blocks.txt.pre-guard` so panel regens

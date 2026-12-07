@@ -79,7 +79,14 @@ public class MainActivity extends Activity
     /** Start time of the incomplete run already reported to the user. */
     static final String KEY_DIAG_REPORTED = "diag_reported_ts";
     static final String KEY_URL = NetworkSetting.KEY_URL_MAINNET;
-    static final String DEFAULT_URL = "https://mazatest.sami-host.me"; // public TEST endpoint (see deploy/PUBLIC-HOSTING.md); field stays user-editable
+    /**
+     * Public TEST endpoint (see deploy/PUBLIC-HOSTING.md); the field stays
+     * user-editable. IDX-13 (2026-12-06): repointed from the retired
+     * mazatest.sami-host.me front door (vhost removed from the Caddy
+     * config, DNS gone) to mazamobile.samitest.space - the same walletbench
+     * backend behind the new Caddy host.
+     */
+    static final String DEFAULT_URL = "https://mazamobile.samitest.space";
 
     // ------------------------------------------- S-6-ii network selection
     // SHIPPED (S-6-ii-b): the Settings NETWORK card is the only writer of

@@ -82,11 +82,18 @@ class TestIndexerOriginResolution(unittest.TestCase):
         body = _function_body(client, "configuredBase")
         self.assertRegex(body, r"if \(override\.length\(\) != 0\) return validHttpBase\(override\);")
 
-    def test_bench_endpoint_default_untouched(self):
-        # The walletbench origin keeps serving the wallet - DEFAULT_URL
-        # must NOT move (IDX-12-b moves the INDEXER origin only).
+    def test_bench_endpoint_default_tracks_the_live_front_door(self):
+        # The walletbench origin keeps serving the wallet; its front door
+        # is the deploy-side lane's to move. IDX-13 (2026-12-06): repointed
+        # after the THIRD front-door migration - the mazatest vhost was
+        # removed from the Caddy config and its DNS retired; the wallet
+        # now lives behind mazamobile.samitest.space (same backend).
         main = _read(SRC, "MainActivity.java")
-        self.assertIn('DEFAULT_URL = "https://mazatest.sami-host.me"', main)
+        self.assertIn('DEFAULT_URL = "https://mazamobile.samitest.space"', main)
+        # IDX-13 negative pin: no quoted https literal of the retired host
+        # may survive anywhere in MainActivity (its site block is gone from
+        # the Caddy config; prose mentions stay scheme-less by contract).
+        self.assertNotIn('"https://mazatest.sami-host.me"', main)
 
 
 class TestRetiredCompositionGone(unittest.TestCase):
