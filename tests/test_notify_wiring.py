@@ -232,6 +232,7 @@ class ManifestAndStrings(unittest.TestCase):
         self.assertEqual(perms, ["android.permission.CAMERA",
                                  "android.permission.INTERNET",
                                  "android.permission.POST_NOTIFICATIONS",
+                                 "android.permission.REQUEST_INSTALL_PACKAGES",
                                  "android.permission.USE_BIOMETRIC"])
 
     def test_notification_strings_present(self):

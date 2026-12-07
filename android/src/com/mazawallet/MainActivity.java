@@ -315,6 +315,12 @@ public class MainActivity extends Activity
         pinGuard = new PinGuard(this);
         sActiveGuard = pinGuard; // live session guard: SettingsActivity resume gate reads it
         Diag.step("pinGuard ready");
+        // UPDATE-1: check for a newer published build on every launch. This
+        // MUST stay above the PUBLIC/bench split: release builds are PUBLIC
+        // builds and return from the branch below, so a call placed after it
+        // would never run in the shipped APK. Background thread, silent on
+        // failure, never blocks the wallet.
+        Updater.checkOnLaunch(this);
         // PUBLIC build: no credential screen exists. The wallet talks to
         // public infrastructure; the session starts immediately with an empty
         // token (Api omits the Authorization header entirely when it is
@@ -395,6 +401,9 @@ public class MainActivity extends Activity
         super.onResume();
         // The crash report screen owns the activity: no wallet code may run.
         if (crashViewShown) return;
+        // UPDATE-1: a release published while the wallet stays open is picked
+        // up here (throttled; the launch check is unconditional).
+        Updater.checkIfDue(this);
         // W3-a: Settings is a separate activity, so a theme chosen there lands
         // here as this screen resuming. Re-resolve the palette and repaint in
         // place when it changed - BEFORE the lock overlay decisions below, so

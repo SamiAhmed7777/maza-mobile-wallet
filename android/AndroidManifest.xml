@@ -17,6 +17,10 @@
          unaffected); pre-13 APIs are pre-granted. App-alive poll scope
          only - no push (DECISIONS D16). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- UPDATE-1: in-app updater hands a downloaded APK to the system
+         installer. The app never installs silently - Android still requires
+         the user to confirm each install (device-owner only would skip it). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -61,6 +65,16 @@
         <activity
             android:name=".DiagnosticsActivity"
             android:exported="false" />
+        <!-- UPDATE-1: read-only provider for the downloaded update APK.
+             exported=false + grantUriPermissions: the system installer gets a
+             one-shot read grant on that single URI and nothing else can read
+             the directory. The project has no AndroidX, so this is a minimal
+             ContentProvider instead of androidx FileProvider. -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.mazawallet.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

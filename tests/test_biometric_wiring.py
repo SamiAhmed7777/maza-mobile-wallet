@@ -161,8 +161,9 @@ class MainActivityBiometricWiring(unittest.TestCase):
                       src)
         perms = [ln.strip() for ln in src.splitlines()
                  if "<uses-permission" in ln]
-        self.assertEqual(len(perms), 4,
-                         "exactly INTERNET + USE_BIOMETRIC + CAMERA + POST_NOTIFICATIONS")
+        self.assertEqual(len(perms), 5,
+                         "exactly INTERNET + USE_BIOMETRIC + CAMERA + "
+                         "POST_NOTIFICATIONS + REQUEST_INSTALL_PACKAGES (UPDATE-1)")
 
     def test_strings_carry_the_biometric_copy(self):
         src = read(STRINGS)

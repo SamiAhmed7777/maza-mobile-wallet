@@ -339,6 +339,9 @@ public final class SelfTest {
         section("Settings screens WCAG contrast (S-4)");
         settingsContrastChecks();
 
+        section("UpdateDecision in-app updater gates (UPDATE-1)");
+        updateDecisionChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -2293,5 +2296,48 @@ public final class SelfTest {
             }
         }
         return ok && publicStatics == 2;
+    }
+
+    /**
+     * UPDATE-1: the updater's decisions. These are the only updater paths that
+     * can run on the desktop JVM - the JSON extraction half lives in
+     * com.mazawallet.UpdatePolicy and needs android's org.json, so it is
+     * pinned by source contract in tests/test_update_wiring.py instead.
+     */
+    private static void updateDecisionChecks() {
+        check("update: newer versionCode is offered",
+                UpdateDecision.shouldUpdate(12, 11));
+        check("update: equal versionCode is not offered",
+                !UpdateDecision.shouldUpdate(11, 11));
+        check("update: older versionCode is not offered",
+                !UpdateDecision.shouldUpdate(10, 11));
+
+        check("update: https apk url accepted",
+                UpdateDecision.isHttpsUrl("https://example.test/a.apk"));
+        check("update: http apk url rejected",
+                !UpdateDecision.isHttpsUrl("http://example.test/a.apk"));
+        check("update: scheme-only url rejected",
+                !UpdateDecision.isHttpsUrl("https://"));
+        check("update: null url rejected",
+                !UpdateDecision.isHttpsUrl(null));
+
+        String hex = "285b71906b9093c0e732c3b407ece21d95e98200aeb84f135c51fdfeb67c7812";
+        check("update: 64-hex digest accepted", UpdateDecision.isHex64(hex));
+        check("update: uppercase digest accepted",
+                UpdateDecision.isHex64(hex.toUpperCase(Locale.ROOT)));
+        check("update: short digest rejected",
+                !UpdateDecision.isHex64(hex.substring(1)));
+        check("update: non-hex digest rejected",
+                !UpdateDecision.isHex64("z" + hex.substring(1)));
+        check("update: empty digest rejected", !UpdateDecision.isHex64(""));
+
+        check("update: digest match is case-insensitive",
+                UpdateDecision.digestMatches(hex, hex.toUpperCase(Locale.ROOT)));
+        check("update: digest mismatch detected",
+                !UpdateDecision.digestMatches(hex, hex.replace('2', '3')));
+        check("update: truncated digest never matches",
+                !UpdateDecision.digestMatches(hex.substring(0, 32), hex.substring(0, 32)));
+        check("update: empty expected digest never matches",
+                !UpdateDecision.digestMatches("", hex));
     }
 }
