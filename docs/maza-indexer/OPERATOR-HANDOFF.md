@@ -34,9 +34,18 @@ bottom as history, not as open items.**
 
 ## Backend (live)
 
-- `https://mazatest.sami-host.me/indexer` - health, `/api/v1/utxos`,
+- Indexer API: `https://mazaexplorer.samitest.space` - it serves both `/`
+  and a `/indexer/*` path alias - health, `/api/v1/utxos`,
   `/api/v1/wallet` (batched), `/api/v1/qr/<addr>`, `/api/v1/broadcast`.
-- `/api/price` - public display feed, no credential.
+  The indexer moved here 2026-12-06; the former
+  `mazatest.sami-host.me/indexer` route was RETIRED and answers 404.
+  Consequence for shipped builds (recorded with the cutover): APKs that
+  construct indexer URLs from the saved walletbench origin + `/indexer`
+  (`MainActivity.DEFAULT_URL`) 404 their explorer calls until a build
+  decouples the indexer origin from the walletbench origin; the
+  walletbench origin itself is unchanged and still serves the wallet.
+- Walletbench front door: `https://mazatest.sami-host.me` - unchanged.
+  `/api/price` - public display feed, no credential - stays here.
 - UTXO index: 13,333,002 rows; the three largest addresses match the node's
   `listunspent` exactly (10,000 MAZA; 81,366 MAZA; 63,633.93 MAZA).
 - External route verification: `docs/maza-indexer/LIVE-VERIFY-2026-12-04.txt`.
@@ -50,7 +59,7 @@ bottom as history, not as open items.**
     # package: name='com.mazawallet' versionCode='7' versionName='1.2.3'
     /opt/android-sdk/build-tools/34.0.0/apksigner verify --print-certs \
         android/releases/maza-wallet-v1.2.3.apk
-    bash run-tests.sh          # 980 tests OK (skipped=4) + 28 v2 API tests OK
+    bash run-tests.sh          # 1146 tests OK (skipped=4) + 28 v2 API tests OK
 
 The APK itself is not bundled in text artifacts (it is a binary); the three
 commands above are the verifiable record of what it is.

@@ -121,6 +121,16 @@ tree carrying commit deccca6) through the PUBLIC front door
 (`https://mazatest.sami-host.me/indexer/...`), after the service-user
 backfill of the historical chain completed.
 
+Front-door note (added 2026-12-06, after the reads below): later the
+same day the indexer's public front door MOVED to
+`https://mazaexplorer.samitest.space` (serves both `/` and the
+`/indexer/*` alias) and the `mazatest.sami-host.me/indexer` route was
+RETIRED (answers 404). The URL above is capture-time provenance and is
+kept verbatim; live probes today go to the new origin. Readback for
+this note: `curl https://mazaexplorer.samitest.space/indexer/health`
+-> 200, `curl https://mazaexplorer.samitest.space/health` -> 200,
+`curl https://mazatest.sami-host.me/indexer/health` -> 404 JSON.
+
 ### Backfill completion (verbatim, samihost)
 
 Supervisor journal:
