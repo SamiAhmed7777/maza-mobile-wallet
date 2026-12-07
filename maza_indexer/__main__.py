@@ -79,16 +79,24 @@ def _reorg_delete(cfg: IndexerConfig, height: int) -> int:
                   integrity_max_rows=cfg.integrity_max_rows,
                   integrity_checks_per_block=cfg.integrity_checks_per_block)
     try:
-        summary = store.reorg_delete(height)
-        print(f"reorg-delete >= {height}: {json.dumps(summary)}")
-        # Rewind the cursor so the next run re-crawls exactly the deleted
-        # span.  hash of the new frontier (or empty when deleting from 0).
-        new_hash = ""
-        if height > 0:
-            b = store.block_by_height(height - 1)
-            new_hash = b["hash"] if b else ""
-        ingestor = Ingestor(store, None, cfg)
-        ingestor.save_cursor(height - 1, new_hash)
+        # REORG-2: the delete holds the M35-b maintenance marker so the
+        # stall watchdog treats this window as a deliberate multi-minute
+        # maintenance write (a depth-1 delete measured ~16 min on the
+        # cold 25 GB live db), never a wedged crawler -- a stall heal
+        # mid-delete would restart the service and cancel the
+        # one-transaction delete.  Fail-safe: unreadable/corrupt/stale
+        # markers heal normally.
+        with ExclusiveWriteMarker(cfg.db_path, "reorg-delete"):
+            summary = store.reorg_delete(height)
+            print(f"reorg-delete >= {height}: {json.dumps(summary)}")
+            # Rewind the cursor so the next run re-crawls exactly the deleted
+            # span.  hash of the new frontier (or empty when deleting from 0).
+            new_hash = ""
+            if height > 0:
+                b = store.block_by_height(height - 1)
+                new_hash = b["hash"] if b else ""
+            ingestor = Ingestor(store, None, cfg)
+            ingestor.save_cursor(height - 1, new_hash)
     finally:
         store.close()
     return 0

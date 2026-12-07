@@ -393,6 +393,28 @@ serve an index built from blocks that are no longer in the chain.
    affected address balances, rewinds the cursor to just below the height
    you gave it, and exits. The next `run` re-crawls that span. Use the
    height the mismatch was reported at.
+
+   **Budget real time for it.** A one-block delete on a large, cold
+   database is not instant: the affected-address balance recompute is
+   indexed but disk-bound, and a depth-1 delete measured **~16 minutes**
+   on a 25 GB database that had just been serving. Expect the API to be
+   down for the whole window when the unit is stopped for the recovery
+   (the usual shape - the reorg guard aborts on every start until the
+   stale tip is deleted, so the service crash-loops until you delete).
+
+   While the delete runs, the command holds the same maintenance marker
+   the backfill commands use
+   (`<datadir>/maintenance-write.marker`, `owner=reorg-delete`): the
+   stall watchdog **excludes its crawler-stall heal** for the window, so
+   a delete against a live service needs no manual timer pause - and a
+   stall mid-delete can never be "healed" by a restart that would cancel
+   the one-transaction delete. The marker is fail-safe: unreadable,
+   corrupt, stale, or dead-pid markers heal normally. One boundary to
+   know: the marker covers the **stall** class only. If you stop the
+   unit for the recovery, the watchdog's probe-down path is an outage by
+   design and is *not* excluded by the marker - pause the watchdog timer
+   manually for that window (see DECISIONS.md D24 for the owner
+   decision).
 4. Restore ownership if the command wrote into the data directory as root:
    ```sh
    sudo chown -R maza-indexer:maza-indexer /var/lib/maza-indexer

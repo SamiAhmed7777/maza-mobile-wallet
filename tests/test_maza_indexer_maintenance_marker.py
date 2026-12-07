@@ -23,6 +23,9 @@ source-contract checks at the bottom of this file):
   asserts; a cheap (non-sampled) window writes none,
 - the CLI backfills wrap their run in the marker (lifecycle rides the
   CLI process),
+- the --reorg-delete recovery CLI wraps its run in the marker too
+  (REORG-2: a stall heal mid-delete would restart the service and
+  cancel the one-transaction delete; removed on the failure path),
 - source-contract: the watchdog checks the marker ONLY on the stall
   path, never the probe-down path.
 
@@ -372,6 +375,44 @@ class TestCliMarkerLifecycle(unittest.TestCase):
             rc = cli._backfill_utxos(self.cfg, 5000)
         self.assertEqual(rc, 0)
         self.assertFalse(os.path.exists(self.marker))
+
+    def test_reorg_delete_holds_marker_for_the_run(self):
+        # REORG-2: a stall heal mid-delete would restart the service and
+        # cancel the one-transaction delete, so the recovery CLI wraps its
+        # run in the same marker the backfill CLIs use.
+        import json as _json
+        import maza_indexer.__main__ as cli
+        observed = {}
+
+        def fake_delete(store, height):
+            observed["during"] = os.path.exists(self.marker)
+            state = maintenance.parse_marker(self.marker)
+            observed["owner"] = state["owner"] if state else None
+            return {"deleted_blocks": 1}
+
+        with mock.patch.object(Store, "reorg_delete", fake_delete):
+            rc = cli._reorg_delete(self.cfg, 0)
+        self.assertEqual(rc, 0)
+        self.assertTrue(observed["during"],
+                        "the marker must exist while the delete runs")
+        self.assertEqual(observed["owner"], "reorg-delete")
+        self.assertFalse(os.path.exists(self.marker),
+                         "the CLI must remove the marker when it exits")
+        # The cursor rewind still ran inside the marked window.
+        with open(self.cfg.cursor_path, "r", encoding="utf-8") as fh:
+            self.assertEqual(_json.load(fh), {"height": -1, "hash": ""})
+
+    def test_reorg_delete_marker_removed_when_the_delete_raises(self):
+        import maza_indexer.__main__ as cli
+
+        def boom(store, height):
+            raise RuntimeError("delete failed")
+
+        with mock.patch.object(Store, "reorg_delete", boom):
+            with self.assertRaises(RuntimeError):
+                cli._reorg_delete(self.cfg, 0)
+        self.assertFalse(os.path.exists(self.marker),
+                         "a failed delete must not leak the marker")
 
 
 class TestWatchdogSourceContract(unittest.TestCase):
