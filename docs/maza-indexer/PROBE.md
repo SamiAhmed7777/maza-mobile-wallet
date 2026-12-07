@@ -131,6 +131,19 @@ this note: `curl https://mazaexplorer.samitest.space/indexer/health`
 -> 200, `curl https://mazaexplorer.samitest.space/health` -> 200,
 `curl https://mazatest.sami-host.me/indexer/health` -> 404 JSON.
 
+Front-door note 2 (IDX-12-c, added 2026-12-06 evening): the front door
+moved AGAIN hours later. The bare apex `mazaexplorer.samitest.space`
+now fronts the Mazacoin Explorer SPA (HTML on EVERY path, including
+`/health`), and the indexer API home is the dedicated subdomain
+`https://indexer.mazaexplorer.samitest.space` (samihost Caddy; serves
+both root paths and the `/indexer/*` alias; the site block sits in the
+Caddyfile, protected-blocks.txt AND the .pre-guard guard source).
+Live probes go to the subdomain. Readback for this note:
+`curl https://indexer.mazaexplorer.samitest.space/health` -> 200,
+`curl https://indexer.mazaexplorer.samitest.space/indexer/health`
+-> 200, `curl https://mazaexplorer.samitest.space/health` -> 200
+HTML (the SPA catch-all, not JSON).
+
 ### Backfill completion (verbatim, samihost)
 
 Supervisor journal:

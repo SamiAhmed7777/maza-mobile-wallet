@@ -34,21 +34,27 @@ bottom as history, not as open items.**
 
 ## Backend (live)
 
-- Indexer API: `https://mazaexplorer.samitest.space` - it serves both `/`
-  and a `/indexer/*` path alias - health, `/api/v1/utxos`,
+- Indexer API: `https://indexer.mazaexplorer.samitest.space` - it serves
+  both `/` and a `/indexer/*` path alias - health, `/api/v1/utxos`,
   `/api/v1/wallet` (batched), `/api/v1/qr/<addr>`, `/api/v1/broadcast`.
-  The indexer moved here 2026-12-06; the former
-  `mazatest.sami-host.me/indexer` route was RETIRED and answers 404.
-  App-side decouple (IDX-12-b, landed 2026-12-06): the app resolves the
-  indexer origin independently of the walletbench endpoint -
-  `IndexerClient.DEFAULT_INDEXER_BASE` (this home) or a non-empty
+  The indexer moved twice on 2026-12-06: first to the bare apex
+  `mazaexplorer.samitest.space` (IDX-12-b's original default), then -
+  hours later - to this dedicated subdomain after the apex began
+  fronting the Mazacoin Explorer SPA (HTML on every path; IDX-12-c).
+  The former `mazatest.sami-host.me/indexer` route was RETIRED and
+  answers 404.
+  App-side decouple (IDX-12-b + the IDX-12-c default repoint, landed
+  2026-12-06): the app resolves the indexer origin independently of the
+  walletbench endpoint - `IndexerClient.DEFAULT_INDEXER_BASE` (this
+  subdomain) or a non-empty
   `indexer_url` override; builds carrying the decouple construct direct
   root paths (`/api/v1/...`) against that origin, and the old
   derivation (saved walletbench origin + `/indexer`, plus its accidental
   double-prefix through Api.http's base+path concatenation) is removed.
   Pref persistence (established rule): an install updated in place keeps
-  a saved `indexer_url` override, so a stale override pointing at the
-  retired route still 404s until it is edited or cleared; fresh
+  a saved `indexer_url` override, so a stale override pointing at a
+  retired home still 404s - or renders the apex SPA - until it is
+  edited or cleared; fresh
   installs get the new default. The walletbench origin itself is
   unchanged and still serves the wallet.
 - Walletbench front door: `https://mazatest.sami-host.me` - unchanged.

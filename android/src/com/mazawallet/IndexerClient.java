@@ -10,13 +10,15 @@ import java.net.URISyntaxException;
 public final class IndexerClient {
     public static final String KEY_INDEXER_URL = "indexer_url";
 
-    /** IDX-12-b: the indexer's own public front door (mainnet). The
-     *  indexer moved here 2026-12-06; the walletbench origin's /indexer
-     *  route was retired, so the saved walletbench endpoint is NO LONGER
-     *  an input to this resolution - the wallet API and the indexer are
-     *  separate surfaces. */
+    /** IDX-12-b/12-c: the indexer's own public front door (mainnet). The
+     *  walletbench origin's /indexer route was retired, so the saved
+     *  walletbench endpoint is NO LONGER an input to this resolution -
+     *  the wallet API and the indexer are separate surfaces. IDX-12-c
+     *  (2026-12-06): the bare apex began fronting the Mazacoin Explorer
+     *  SPA (HTML on every path), so the API home is the dedicated
+     *  subdomain, which serves both root paths and the /indexer/* alias. */
     public static final String DEFAULT_INDEXER_BASE =
-            "https://mazaexplorer.samitest.space";
+            "https://indexer.mazaexplorer.samitest.space";
 
     private final String baseUrl;
 

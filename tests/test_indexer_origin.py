@@ -1,4 +1,6 @@
 """IDX-12-b: the indexer origin is decoupled from the walletbench endpoint.
+IDX-12-c: the decoupled default home moved to the dedicated subdomain
+(the bare apex became the Explorer SPA home).
 
 The indexer moved to its own front door 2026-12-06; the walletbench
 origin's /indexer route was retired (404). These pins hold the app-side
@@ -54,7 +56,10 @@ class TestIndexerOriginResolution(unittest.TestCase):
         client = _read(SRC, "IndexerClient.java")
         self.assertRegex(
             client,
-            r"DEFAULT_INDEXER_BASE\s*=\s*\"https://mazaexplorer\.samitest\.space\"")
+            r"DEFAULT_INDEXER_BASE\s*=\s*\"https://indexer\.mazaexplorer\.samitest\.space\"")
+        # IDX-12-c negative pin: the bare apex fronts the Explorer SPA
+        # (HTML on every path) - it must never be the API home again.
+        self.assertNotIn('"https://mazaexplorer.samitest.space"', client)
 
     def test_override_wins_before_the_default(self):
         client = _read(SRC, "IndexerClient.java")

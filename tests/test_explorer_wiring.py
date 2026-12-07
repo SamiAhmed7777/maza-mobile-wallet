@@ -67,7 +67,7 @@ class ExplorerWiring(unittest.TestCase):
         self.assertIn('prefs.getString(KEY_INDEXER_URL, "")', client)
         self.assertRegex(
             client,
-            r"DEFAULT_INDEXER_BASE\s*=\s*\"https://mazaexplorer\.samitest\.space\"")
+            r"DEFAULT_INDEXER_BASE\s*=\s*\"https://indexer\.mazaexplorer\.samitest\.space\"")
         # The saved walletbench endpoint is no longer an input.
         self.assertNotIn("MainActivity.KEY_URL", client)
         self.assertNotIn('origin.toASCIIString() + "/indexer"', client)
