@@ -342,6 +342,9 @@ public final class SelfTest {
         section("UpdateDecision in-app updater gates (UPDATE-1)");
         updateDecisionChecks();
 
+        section("Htlc atomic-swap escrow (HTLC-1)");
+        htlcChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -2234,10 +2237,184 @@ public final class SelfTest {
                         == 1000000000L);
     }
 
+    /**
+     * HTLC escrow behaviour: script shape, address derivation, and both
+     * spends (claim with preimage / refund after CLTV).
+     *
+     * The vectors here are CROSS-IMPLEMENTATION: mazapay/swapbase.py in the
+     * bridge produces byte-identical redeem scripts, addresses and
+     * scriptPubKeys. A swap whose two halves disagree on any of these is
+     * unspendable, so both sides are pinned to the same bytes.
+     */
+    private static void htlcChecks() throws Exception {
+        byte[] secret = Htlc.sha256("preimage".getBytes("UTF-8"));
+        byte[] hash = Htlc.sha256(secret);
+        byte[] claimPub = Hex.fromHex("02" + repeat("aa", 32));
+        byte[] refundPub = Hex.fromHex("03" + repeat("bb", 32));
+        long locktime = 900000L;
+
+        check("htlc: secret/preimage vector",
+                Hex.toHex(secret).equals("107661134f21fc7c02223d50ab9eb3600bc3ffc3712423a"
+                        + "1e47bb1f9a9dbf55f"));
+        check("htlc: sha256(secret) vector",
+                Hex.toHex(hash).equals("6c60f404f8167a38fc70eaf8aa17ac351023bef86bcb9d10"
+                        + "86a19afe95bd5333"));
+
+        byte[] redeem = Htlc.redeemScript(hash, claimPub, refundPub, locktime);
+        check("htlc: redeem script matches the Python engine byte-for-byte",
+                Hex.toHex(redeem).equals("63a8206c60f404f8167a38fc70eaf8aa17ac351023bef86bcb9d1086a19afe95"
+                        + "bd5333882102aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        + "aaaaaaaaaaaaac6703a0bb0db1752103bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                        + "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbac68"),
+                Hex.toHex(redeem));
+
+        check("htlc: scriptNum(900000) minimal encoding",
+                Hex.toHex(Htlc.scriptNum(locktime)).equals("03a0bb0d"));
+        check("htlc: scriptNum(0) is OP_0", Htlc.scriptNum(0).length == 1);
+        check("htlc: scriptNum(300) two-byte body",
+                Hex.toHex(Htlc.scriptNum(300L)).equals("022c01"));
+        boolean negThrows = false;
+        try {
+            Htlc.scriptNum(-1L);
+        } catch (IllegalArgumentException e) {
+            negThrows = true;
+        }
+        check("htlc: negative locktime throws", negThrows);
+
+        // P2SH address MUST use MAZA's script version byte 9, never Bitcoin's 5.
+        String addr = Htlc.p2shAddress(redeem);
+        check("htlc: P2SH address matches the Python engine",
+                addr.equals("525scWhzWCxfzpQyLuhhyfJJWQTULbGXh3"), addr);
+        byte[] decoded = Base58Check.decode(addr);
+        check("htlc: P2SH address decodes to version byte 9",
+                (decoded[0] & 0xFF) == NetworkParams.MAINNET.scriptVersion
+                        && (decoded[0] & 0xFF) == 9);
+        check("htlc: P2SH address payload is hash160(redeem)",
+                Hex.toHex(java.util.Arrays.copyOfRange(decoded, 1, decoded.length))
+                        .equals(Hex.toHex(Base58Check.hash160(redeem))));
+
+        byte[] spk = Htlc.p2shScriptPubKey(redeem);
+        check("htlc: scriptPubKey is a9<20>87 (P2SH), never 76a9..88ac",
+                Hex.toHex(spk).equals("a914fcc13870bd14e4f218596def48a758c9ff7771a987"),
+                Hex.toHex(spk));
+        check("htlc: scriptPubKey length is 23", spk.length == 23);
+
+        // --- claim spend -------------------------------------------------
+        BigInteger priv = new BigInteger(repeat("11", 32), 16);
+        byte[] dest = Hex.fromHex("76a914" + repeat("33", 20) + "88ac");
+        byte[] escrowTxid = Hex.fromHex(repeat("cd", 32));
+        Htlc.Spend claim = Htlc.claim(escrowTxid, 0, 100000000L, redeem, secret,
+                priv, dest, 20000L);
+        check("htlc: claim txid is deterministic",
+                claim.txidHex.equals("de7ee7a84b0266ce7eb256d41b33387df9732f1c533cbd9f"
+                        + "5efa34bddb73366e"), claim.txidHex);
+
+        byte[] claimSig = scriptSigOf(claim.rawTx);
+        byte[] got = Htlc.extractClaimSecret(claimSig, hash);
+        check("htlc: preimage round-trips out of our own claim scriptSig",
+                got != null && Hex.toHex(got).equals(Hex.toHex(secret)));
+        check("htlc: claim scriptSig carries the redeem script",
+                Hex.toHex(claimSig).endsWith(Hex.toHex(redeem)));
+        check("htlc: claim branch selects OP_1",
+                claimSig[0] == (byte) Htlc.OP_1);
+        check("htlc: wrong hash yields no secret",
+                Htlc.extractClaimSecret(claimSig, Htlc.sha256("other".getBytes("UTF-8")))
+                        == null);
+
+        // --- refund spend ------------------------------------------------
+        Htlc.Spend refund = Htlc.refund(escrowTxid, 0, 100000000L, redeem, locktime,
+                priv, dest, 20000L);
+        check("htlc: refund txid is deterministic",
+                refund.txidHex.equals("c91bcbce077cae888fca49642fdc7fd70755df128f0fc437"
+                        + "da38341475d6bf07"), refund.txidHex);
+        byte[] refundSig = scriptSigOf(refund.rawTx);
+        check("htlc: refund branch selects OP_0", refundSig[0] == (byte) Htlc.OP_0);
+        check("htlc: refund scriptSig yields NO secret",
+                Htlc.extractClaimSecret(refundSig, hash) == null);
+        check("htlc: refund nLockTime equals the script locktime",
+                readU32(refund.rawTx, refund.rawTx.length - 4) == locktime);
+        check("htlc: refund sequence is 0xfffffffe (CLTV requires < final)",
+                readU32(refund.rawTx, 4 + 1 + 32 + 4 + (refundSig.length < 0xFD
+                        ? 1 : 3) + refundSig.length) == Htlc.SEQUENCE_CLTV);
+
+        // --- guards ------------------------------------------------------
+        boolean shortSecret = false;
+        try {
+            Htlc.redeemScript(new byte[31], claimPub, refundPub, locktime);
+        } catch (IllegalArgumentException e) {
+            shortSecret = true;
+        }
+        check("htlc: 31-byte secretHash rejected", shortSecret);
+
+        boolean badPub = false;
+        try {
+            Htlc.redeemScript(hash, Hex.fromHex("02deadbeef"), refundPub, locktime);
+        } catch (IllegalArgumentException e) {
+            badPub = true;
+        }
+        check("htlc: malformed pubkey rejected", badPub);
+
+        boolean zeroLock = false;
+        try {
+            Htlc.redeemScript(hash, claimPub, refundPub, 0L);
+        } catch (IllegalArgumentException e) {
+            zeroLock = true;
+        }
+        check("htlc: zero locktime rejected", zeroLock);
+
+        boolean feeTooBig = false;
+        try {
+            Htlc.claim(escrowTxid, 0, 1000L, redeem, secret, priv, dest, 20000L);
+        } catch (IllegalArgumentException e) {
+            feeTooBig = true;
+        }
+        check("htlc: fee exceeding escrow value rejected", feeTooBig);
+
+        // OP_0 must parse as a selector, not an empty data push.
+        check("htlc: OP_0 parses as a selector byte",
+                Htlc.parsePushes(new byte[] {(byte) Htlc.OP_0}).get(0).length == 1);
+        boolean truncated = false;
+        try {
+            Htlc.parsePushes(Hex.fromHex("4c50" + repeat("00", 10)));
+        } catch (IllegalArgumentException e) {
+            truncated = true;
+        }
+        check("htlc: truncated PUSHDATA1 throws (never silently truncated)",
+                truncated);
+    }
+
+    /** The single input's scriptSig of a tx this class serialized. */
+    private static byte[] scriptSigOf(byte[] rawTx) {
+        int i = 4;                  // version
+        i += 1;                     // input count (1)
+        i += 32 + 4;                // prevhash + vout
+        int len = rawTx[i] & 0xFF;
+        i += 1;
+        if (len == 0xFD) {
+            len = (rawTx[i] & 0xFF) | ((rawTx[i + 1] & 0xFF) << 8);
+            i += 2;
+        }
+        byte[] out = new byte[len];
+        System.arraycopy(rawTx, i, out, 0, len);
+        return out;
+    }
+
+    private static long readU32(byte[] b, int at) {
+        return (b[at] & 0xFFL)
+                | ((b[at + 1] & 0xFFL) << 8)
+                | ((b[at + 2] & 0xFFL) << 16)
+                | ((b[at + 3] & 0xFFL) << 24);
+    }
+
+    private static String repeat(String unit, int times) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < times; i++) sb.append(unit);
+        return sb.toString();
+    }
+
     private static void check(String name, boolean ok) {
         check(name, ok, null);
     }
-
     private static void check(String name, boolean ok, String detail) {
         total++;
         if (ok) {

@@ -326,8 +326,15 @@ class SendEchoWiring(unittest.TestCase):
         # one executes per run), so the runtime total is 28 rows (incl.
         # the judge-polish negative-ceiling rows).
         src = read(SELFTEST)
-        body = src[src.index("private static void sendEchoChecks()"):]
-        body = body[:body.index("\n    private static void check(")]
+        start = src.index("private static void sendEchoChecks()")
+        # Cut at the NEXT class-level method, wherever it sits: the old
+        # "until the check( helper" slice silently swallowed any section
+        # appended between sendEchoChecks and the helper (htlcChecks did
+        # exactly that and the count read 60). sendEchoChecks' own body
+        # carries no 4-space-indented "private static" line, so this
+        # boundary is the method's end.
+        end = src.find("\n    private static ", start + 5)
+        body = src[start:end]
         n = len(re.findall(r"\bcheck\(", body))
         self.assertEqual(n, 32, "32 static sendEcho check call sites")
 
