@@ -345,6 +345,9 @@ public final class SelfTest {
         section("Htlc atomic-swap escrow (HTLC-1)");
         htlcChecks();
 
+        section("SwapClient MazaPay /swaps client (SWAP-2)");
+        swapClientChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -2410,6 +2413,214 @@ public final class SelfTest {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < times; i++) sb.append(unit);
         return sb.toString();
+    }
+
+    /** True when {@code needle} appears anywhere in {@code hay}. */
+    private static boolean containsBytes(byte[] hay, byte[] needle) {
+        if (needle.length == 0 || hay.length < needle.length) return false;
+        outer:
+        for (int i = 0; i <= hay.length - needle.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (hay[i + j] != needle[j]) continue outer;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * The MazaPay swap client: request shapes, response parsing, and the
+     * guards that stop the device signing a spend it cannot legally make.
+     * The transport is a stub - no network, no server, no keys leave here.
+     */
+    private static void swapClientChecks() throws Exception {
+        byte[] secret = Htlc.sha256("preimage".getBytes("UTF-8"));
+        byte[] hash = Htlc.sha256(secret);
+        byte[] claimPub = Hex.fromHex("02" + repeat("aa", 32));
+        byte[] refundPub = Hex.fromHex("03" + repeat("bb", 32));
+        long locktime = 900000L;
+        byte[] redeem = Htlc.redeemScript(hash, claimPub, refundPub, locktime);
+        byte[] txid = Hex.fromHex(repeat("cd", 32));
+        long satoshis = 1050000000L;
+        BigInteger claimPriv = BigInteger.valueOf(12345L);
+        BigInteger refundPriv = BigInteger.valueOf(67890L);
+        byte[] dest = new byte[25];
+        dest[0] = (byte) 0x76;
+        dest[1] = (byte) 0xa9;
+        dest[2] = (byte) 0x14;
+        for (int i = 3; i < 23; i++) dest[i] = (byte) 0x33;
+        dest[23] = (byte) 0x88;
+        dest[24] = (byte) 0xac;
+
+        final String fundedJson = "{\"id\":\"swp_1\",\"role\":\"offer\",\"target_chain\":\"BTC\","
+                + "\"status\":\"locked\",\"address\":\"" + Htlc.p2shAddress(redeem) + "\","
+                + "\"redeem_script\":\"" + Hex.toHex(redeem) + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(hash) + "\","
+                + "\"secret\":\"" + Hex.toHex(secret) + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":" + satoshis + ","
+                + "\"funding_txid\":\"" + Hex.toHex(txid) + "\",\"escrow_vout\":1,"
+                + "\"note\":null}";
+
+        // --- response parsing ------------------------------------------------
+        SwapClient.SwapView v = SwapClient.SwapView.parse(fundedJson);
+        check("swapclient: parses id/role/chain/status",
+                v.id.equals("swp_1") && v.role.equals("offer")
+                        && v.targetChain.equals("BTC") && v.status.equals("locked"));
+        check("swapclient: parses escrow fields",
+                v.address.equals(Htlc.p2shAddress(redeem))
+                        && v.redeemScript.equals(Hex.toHex(redeem))
+                        && v.secretHash.equals(Hex.toHex(hash))
+                        && v.secret.equals(Hex.toHex(secret)));
+        check("swapclient: parses numeric fields",
+                v.locktime == locktime && v.satoshis == satoshis && v.escrowVout == 1L);
+        check("swapclient: funded view is funded", v.isFunded());
+
+        SwapClient.SwapView unfunded = SwapClient.SwapView.parse(
+                "{\"id\":\"swp_0\",\"role\":\"offer\",\"status\":\"awaiting_funding\","
+                        + "\"redeem_script\":\"" + Hex.toHex(redeem) + "\"}");
+        check("swapclient: absent funding_txid reads as unfunded", !unfunded.isFunded());
+
+        try {
+            SwapClient.SwapView.parse("{\"role\":\"offer\"}");
+            check("swapclient: a response without an id is refused", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: a response without an id is refused", true);
+        }
+
+        String tricky = "a\"b\\c\nd";
+        String escaped = "{\"id\":\"swp_3\",\"note\":\""
+                + SwapClient.JsonFields.escape(tricky) + "\"}";
+        check("swapclient: JSON escape/unescape round-trips",
+                tricky.equals(new SwapClient.JsonFields(escaped).string("note")));
+
+        // --- request shapes --------------------------------------------------
+        final String[] path = new String[1];
+        final String[] body = new String[1];
+        SwapClient.Http stub = new SwapClient.Http() {
+            public String post(String p, String b) { path[0] = p; body[0] = b; return fundedJson; }
+            public String get(String p) { path[0] = p; body[0] = null; return fundedJson; }
+        };
+        SwapClient client = SwapClient.create(stub);
+
+        client.create("offer", "BTC", "02" + repeat("aa", 32), "10.5", null);
+        check("swapclient: create POSTs /swaps", path[0].equals("/swaps"));
+        check("swapclient: create body carries role/chain/pubkey/amount",
+                body[0].contains("\"role\":\"offer\"")
+                        && body[0].contains("\"target_chain\":\"BTC\"")
+                        && body[0].contains("\"cp_pubkey\":\"02" + repeat("aa", 32) + "\"")
+                        && body[0].contains("\"amount\":\"10.5\""));
+        check("swapclient: offer omits secret_hash (the engine generates it)",
+                !body[0].contains("secret_hash"));
+
+        client.create("accept", "LTC", "02" + repeat("aa", 32), "2.25", Hex.toHex(hash));
+        check("swapclient: accept sends the counterparty hash",
+                body[0].contains("\"secret_hash\":\"" + Hex.toHex(hash) + "\""));
+
+        client.fund("swp_1");
+        check("swapclient: fund POSTs /swaps/{id}/fund",
+                path[0].equals("/swaps/swp_1/fund"));
+        client.reconcile("swp_1");
+        check("swapclient: reconcile POSTs /swaps/{id}/reconcile",
+                path[0].equals("/swaps/swp_1/reconcile"));
+        client.get("swp_1");
+        check("swapclient: get reads /swaps/{id}", path[0].equals("/swaps/swp_1"));
+
+        // --- signing guards --------------------------------------------------
+        try {
+            client.buildClaim(unfunded, claimPriv, dest, 20000L);
+            check("swapclient: claim refuses an unfunded swap", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: claim refuses an unfunded swap", true);
+        }
+
+        SwapClient.SwapView noSecret = SwapClient.SwapView.parse(
+                "{\"id\":\"swp_2\",\"role\":\"accept\",\"status\":\"locked\","
+                        + "\"redeem_script\":\"" + Hex.toHex(redeem) + "\",\"secret\":null,"
+                        + "\"locktime\":" + locktime + ",\"satoshis\":" + satoshis + ","
+                        + "\"funding_txid\":\"" + Hex.toHex(txid) + "\",\"escrow_vout\":1}");
+        try {
+            client.buildClaim(noSecret, claimPriv, dest, 20000L);
+            check("swapclient: claim refuses a swap whose preimage is not revealed", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: claim refuses a swap whose preimage is not revealed", true);
+        }
+
+        // --- input-validation guards (folded from the SWAP-2 adoption gate) ---
+        try {
+            client.create("mine", "BTC", "02" + repeat("aa", 32), "1", null);
+            check("swapclient: create refuses a role the engine does not know", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: create refuses a role the engine does not know", true);
+        }
+        try {
+            client.create("accept", "BTC", "02" + repeat("aa", 32), "1", "zz-nothex");
+            check("swapclient: create refuses a non-hex secret_hash", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: create refuses a non-hex secret_hash", true);
+        }
+        try {
+            client.create("accept", "BTC", "02" + repeat("aa", 32), "1", "abc");
+            check("swapclient: create refuses an odd-length secret_hash", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: create refuses an odd-length secret_hash", true);
+        }
+        SwapClient.SwapView zeroSat = SwapClient.SwapView.parse(
+                "{\"id\":\"swp_3\",\"role\":\"accept\",\"status\":\"locked\","
+                        + "\"redeem_script\":\"" + Hex.toHex(redeem) + "\",\"secret\":\""
+                        + Hex.toHex(secret) + "\",\"locktime\":" + locktime
+                        + ",\"satoshis\":0,\"funding_txid\":\"" + Hex.toHex(txid)
+                        + "\",\"escrow_vout\":1}");
+        try {
+            client.buildClaim(zeroSat, claimPriv, dest, 20000L);
+            check("swapclient: claim refuses a non-positive escrow value", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: claim refuses a non-positive escrow value", true);
+        }
+        SwapClient.SwapView wildVout = SwapClient.SwapView.parse(
+                "{\"id\":\"swp_4\",\"role\":\"accept\",\"status\":\"locked\","
+                        + "\"redeem_script\":\"" + Hex.toHex(redeem) + "\",\"secret\":\""
+                        + Hex.toHex(secret) + "\",\"locktime\":" + locktime
+                        + ",\"satoshis\":" + satoshis + ",\"funding_txid\":\""
+                        + Hex.toHex(txid) + "\",\"escrow_vout\":99999999999}");
+        try {
+            client.buildClaim(wildVout, claimPriv, dest, 20000L);
+            check("swapclient: claim refuses an out-of-range escrow_vout", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: claim refuses an out-of-range escrow_vout", true);
+        }
+        SwapClient.SwapView zeroLock = SwapClient.SwapView.parse(
+                "{\"id\":\"swp_5\",\"role\":\"accept\",\"status\":\"locked\","
+                        + "\"redeem_script\":\"" + Hex.toHex(redeem) + "\",\"secret\":\""
+                        + Hex.toHex(secret) + "\",\"locktime\":0,\"satoshis\":" + satoshis
+                        + ",\"funding_txid\":\"" + Hex.toHex(txid) + "\",\"escrow_vout\":1}");
+        try {
+            client.buildRefund(zeroLock, refundPriv, dest, 20000L);
+            check("swapclient: refund refuses a non-positive locktime", false);
+        } catch (IllegalArgumentException e) {
+            check("swapclient: refund refuses a non-positive locktime", true);
+        }
+
+        // --- the spends it builds are the device's own HTLC spends -----------
+        Htlc.Spend claim = client.buildClaim(v, claimPriv, dest, 20000L);
+        Htlc.Spend directClaim = Htlc.claim(txid, 1, satoshis, redeem, secret,
+                claimPriv, dest, 20000L);
+        check("swapclient: claim spend is the device-built HTLC claim",
+                Hex.toHex(claim.rawTx).equals(Hex.toHex(directClaim.rawTx)));
+        check("swapclient: claim spend carries the preimage",
+                containsBytes(claim.rawTx, secret));
+        check("swapclient: claim spend carries the redeem script",
+                containsBytes(claim.rawTx, redeem));
+        check("swapclient: claim txid is 64 hex chars", claim.txidHex.length() == 64);
+
+        Htlc.Spend refund = client.buildRefund(v, refundPriv, dest, 20000L);
+        Htlc.Spend directRefund = Htlc.refund(txid, 1, satoshis, redeem, locktime,
+                refundPriv, dest, 20000L);
+        check("swapclient: refund spend is the device-built HTLC refund",
+                Hex.toHex(refund.rawTx).equals(Hex.toHex(directRefund.rawTx)));
+        check("swapclient: refund spend never carries the preimage",
+                !containsBytes(refund.rawTx, secret));
+        check("swapclient: refund spend differs from the claim spend",
+                !refund.txidHex.equals(claim.txidHex));
     }
 
     private static void check(String name, boolean ok) {
