@@ -82,6 +82,14 @@
     <string name="swaps_claim_window_full">The receive window has no fresh address left for a claim destination. Open the WALLET tab receive screen and tap NEXT first.</string>
     <string name="swaps_claim_failed">Claim failed: %1$s</string>
     <string name="swaps_claim_ok">Claim relayed. Tx %1$s</string>
+    <string name="swaps_create_label">Create swap offer</string>
+    <string name="swaps_create_target_hint">Target chain (BTC, LTC, DOGE)</string>
+    <string name="swaps_create_amount_hint">Amount (MAZA, e.g. 0.5)</string>
+    <string name="swaps_create">Create offer</string>
+    <string name="swaps_create_bad_target">Enter a target chain like BTC, LTC or DOGE.</string>
+    <string name="swaps_create_bad_amount">Enter a decimal MAZA amount, up to 8 decimals (e.g. 0.5).</string>
+    <string name="swaps_create_ok">Offer created. MazaPay funds the escrow next - load it by ID any time.</string>
+    <string name="swaps_create_failed">Create failed: %1$s</string>
 
     <string name="autolock_minutes">%1$d min</string>
     <string name="theme_system">System</string>

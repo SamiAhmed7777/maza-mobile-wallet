@@ -1344,6 +1344,36 @@ user can always confirm and send anyway:
   embeds a pubkey of an already-allocated swap key (the scan fallback
   covers map loss). The refund row stays a status line (the device never
   holds the refund key).
+- **D28 producer rule (SWAP-3-d, added 2026-12-08): one create attempt
+  consumes one swap-account key, and the allocation counter advances
+  BEFORE the POST.** The load-bearing order: the create route is
+  non-idempotent at EXACTLY one attempt (D27), so a lost response can
+  leave a server-side escrow holding key N that this device never saw an
+  id for; with the counter already at N+1 the key stays INSIDE the
+  recovery scan window (0..allocated-1) and the swap is still bindable
+  later by loading its id (findClaimIndex). The id->index map persists
+  only on a successful response. A refused create burns the index - a
+  harmless gap in the dedicated swap account (nothing scans it for
+  balances; keys are reached only through the map or the scan). Creation
+  is OFFER-side only: the engine generates and holds the preimage and
+  reveals it through the swap view once the escrow is funded (swaps.py
+  create_swap, read-only contract pin), which is exactly the shape the
+  claim half consumes; the accept side (counterparty-supplied hash) is a
+  different product flow, not wired. The amount is validated client-side
+  at the wire boundary (SwapClient.isValidAmount): a positive decimal of
+  plain digits with at most 8 decimals and at most the 21M supply - the
+  engine's _parse_amount contract minus its laxities ("+1.5", "1e3",
+  whitespace are refused). The target chain is uppercased and shape-checked
+  (A-Z0-9, 1-10 chars) but NOT name-validated against the engine's
+  supported set - the operator may extend it, and the engine's own error
+  surfaces through the create-failure note. Pins: SelfTest.swapClientChecks
+  (+24 amount/refusal rows incl. the cap-at-the-fraction-boundary and
+  untrimmed-whitespace boundary rows) + SelfTest.swapClaimChecks (+2
+  producer-window rows) + tests/test_swap_create_wiring.py (18).
+  The swap-account counter is written by SwapActivity only (one screen,
+  one in-flight create at a time); the cross-writer lock that the claim
+  half's polish round filed (FRONTIER-LOCK) should cover it too when it
+  lands.
 - Pins (SWAP-3-c-ii): SelfTest.swapClaimChecks (+17, 531 -> 548) +
   tests/test_swap_claim_wiring.py (18).
 

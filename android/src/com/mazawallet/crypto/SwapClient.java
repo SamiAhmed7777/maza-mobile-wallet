@@ -91,11 +91,23 @@ public final class SwapClient {
         return new SwapClient(http);
     }
 
-    /** Create an offer (we will hold the preimage) or accept (hash given). */
+    /** Create an offer (we will hold the preimage) or accept (hash given).
+     *
+     *  SWAP-3-d: the amount is validated client-side against the engine's
+     *  own create contract (swaps.py _parse_amount): a positive decimal
+     *  with at most 8 decimals (one-satoshi precision) and at most the
+     *  21M supply. The wallet is STRICTER than the engine, never looser -
+     *  the engine's Decimal would also parse "+1.5" or "1e3"; this
+     *  validator refuses anything but plain digits with an optional
+     *  fraction, so a user-typed amount can never surprise the engine. */
     public SwapView create(String role, String targetChain, String cpPubkeyHex,
             String amount, String secretHashHexOrNull) throws IOException {
         if (!"offer".equals(role) && !"accept".equals(role)) {
             throw new IllegalArgumentException("role must be 'offer' or 'accept'");
+        }
+        if (!isValidAmount(amount)) {
+            throw new IllegalArgumentException(
+                    "amount must be a positive decimal with at most 8 decimals");
         }
         if (secretHashHexOrNull != null && !isHex(secretHashHexOrNull)) {
             throw new IllegalArgumentException("secret_hash must be hex");
@@ -171,6 +183,50 @@ public final class SwapClient {
         }
         return true;
     }
+
+    /** The create-side amount contract (SWAP-3-d): a positive decimal
+     *  string of plain digits with an optional fraction of at most 8
+     *  digits (one-satoshi precision), at most the 21M supply - what the
+     *  engine's _parse_amount accepts, minus its laxities ("+1.5", "1e3",
+     *  surrounding whitespace are all refused here). No sign, no
+     *  exponent, no whitespace: the wire body carries the typed string
+     *  verbatim, so only unambiguous decimals are sent. Public: the
+     *  Activity's create gate refuses AT THE TAP (S-2a), before any
+     *  thread spawns. */
+    public static boolean isValidAmount(String amount) {
+        if (amount == null || amount.isEmpty()) return false;
+        int dot = amount.indexOf('.');
+        String whole;
+        String frac;
+        if (dot >= 0) {
+            if (amount.indexOf('.', dot + 1) >= 0) return false;
+            whole = amount.substring(0, dot);
+            frac = amount.substring(dot + 1);
+            if (frac.isEmpty() || frac.length() > 8) return false;
+        } else {
+            whole = amount;
+            frac = "";
+        }
+        if (!isDigits(whole) || (!frac.isEmpty() && !isDigits(frac))) {
+            return false;
+        }
+        java.math.BigDecimal dec = new java.math.BigDecimal(amount);
+        if (dec.signum() <= 0) return false;
+        return dec.compareTo(SUPPLY_CAP) <= 0;
+    }
+
+    private static boolean isDigits(String s) {
+        if (s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
+    /** The total-supply cap the engine enforces on a swap amount. */
+    private static final java.math.BigDecimal SUPPLY_CAP =
+            new java.math.BigDecimal("21000000");
 
     /**
      * Canonical retry-table route key for a swaps URL path (SWAP-3-b).

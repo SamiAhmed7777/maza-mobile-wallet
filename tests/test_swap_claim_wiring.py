@@ -116,12 +116,20 @@ class SwapActivityClaimPins(unittest.TestCase):
     def test_seed_read_via_seedvault_and_never_logged(self):
         text = _text(SWAPACT)
         self.assertIn("SeedVault.loadOrMigrate(this, SelfCustody.SEED_FILE)", text)
-        # No mnemonic/seed value ever reaches an AppLog event: the only
-        # AppLog call in the claim flow is the status-only relayed line.
+        # No mnemonic/seed value ever reaches an AppLog event: the ONLY
+        # AppLog lines allowed in this Activity are this exact status-only
+        # allowlist (compose event text, never values - the M24 contract).
+        # Any NEW AppLog line fails this pin until it is added deliberately.
+        allowed = {
+            'AppLog.i("swap claim signed, checked, relayed")',
+            'AppLog.i("swap offer created, claim key allocated")',
+        }
         claims = re.findall(r"AppLog\.[a-z]\(\"[^\"]*\"[^)]*\)", text)
         self.assertEqual(
-            [c for c in claims if "relayed" not in c], [],
-            f"non-status AppLog in the claim flow: {claims}")
+            [c for c in claims if c not in allowed], [],
+            f"non-status or unknown AppLog line in SwapActivity: {claims}")
+        self.assertEqual(sorted(claims), sorted(allowed),
+                         "the allowlist must match the live lines exactly")
 
     def test_d28_state_machinery_counter_map_and_scan(self):
         text = _text(SWAPACT)

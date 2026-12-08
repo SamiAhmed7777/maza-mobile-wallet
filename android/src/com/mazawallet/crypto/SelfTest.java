@@ -2527,6 +2527,45 @@ public final class SelfTest {
         check("swapclient: accept sends the counterparty hash",
                 body[0].contains("\"secret_hash\":\"" + Hex.toHex(hash) + "\""));
 
+        // --- SWAP-3-d: the create-side amount validator (the engine's
+        // _parse_amount contract, enforced client-side - the wallet is
+        // stricter than the engine, never looser) ---
+        check("swapclient: amount 10.5 accepted", SwapClient.isValidAmount("10.5"));
+        check("swapclient: amount 0.5 accepted", SwapClient.isValidAmount("0.5"));
+        check("swapclient: amount 1 accepted", SwapClient.isValidAmount("1"));
+        check("swapclient: amount 0.00000001 accepted", SwapClient.isValidAmount("0.00000001"));
+        check("swapclient: amount 21000000 accepted", SwapClient.isValidAmount("21000000"));
+        check("swapclient: null amount refused", !SwapClient.isValidAmount(null));
+        check("swapclient: empty amount refused", !SwapClient.isValidAmount(""));
+        check("swapclient: dot-only amount refused", !SwapClient.isValidAmount("."));
+        check("swapclient: negative amount refused", !SwapClient.isValidAmount("-1.5"));
+        check("swapclient: plus-signed amount refused", !SwapClient.isValidAmount("+1.5"));
+        check("swapclient: exponent amount refused", !SwapClient.isValidAmount("1e3"));
+        check("swapclient: space-padded amount refused", !SwapClient.isValidAmount(" 1.5"));
+        check("swapclient: zero amount refused", !SwapClient.isValidAmount("0"));
+        check("swapclient: zero-fraction amount refused", !SwapClient.isValidAmount("0.00000000"));
+        check("swapclient: two-dot amount refused", !SwapClient.isValidAmount("1.2.3"));
+        check("swapclient: trailing-dot amount refused", !SwapClient.isValidAmount("1."));
+        check("swapclient: leading-dot amount refused", !SwapClient.isValidAmount(".5"));
+        check("swapclient: 9-decimal amount refused", !SwapClient.isValidAmount("0.123456789"));
+        check("swapclient: over-supply amount refused", !SwapClient.isValidAmount("21000001"));
+        check("swapclient: cap pinned at the fraction boundary too",
+                !SwapClient.isValidAmount("21000000.00000001"));
+        check("swapclient: untrimmed trailing space refused at the boundary",
+                !SwapClient.isValidAmount("1.5 "));
+        check("swapclient: non-numeric amount refused", !SwapClient.isValidAmount("abc"));
+        boolean bad;
+        bad = false;
+        body[0] = "PRE";
+        try {
+            client.create("offer", "BTC", "02" + repeat("aa", 32), "1e3", null);
+        } catch (IllegalArgumentException e) {
+            bad = true;
+        }
+        check("swapclient: create refuses an invalid amount", bad);
+        check("swapclient: an invalid amount never reaches the transport",
+                "PRE".equals(body[0]));
+
         client.fund("swp_1");
         check("swapclient: fund POSTs /swaps/{id}/fund",
                 path[0].equals("/swaps/swp_1/fund"));
@@ -2991,6 +3030,21 @@ public final class SelfTest {
         try { SwapKeys.findClaimIndex(seed, new byte[32], -1); }
         catch (RuntimeException e) { bad = true; }
         check("swapclaim: scan refuses a negative window", bad);
+
+        // --- SWAP-3-d: the producer's allocate-before-POST rule keeps
+        // this window honest - a created offer's index is INSIDE the
+        // persisted allocation count even when the create response was
+        // lost, so a later load-by-id still binds by scan; a counter
+        // advanced only after success would leave the key OUTSIDE the
+        // window and the swap unclaimable. ---
+        check("swapclaim: producer window (alloc = N+1) binds key N",
+                SwapKeys.findClaimIndex(seed,
+                        Htlc.redeemScript(secretHash, k0.pub(), refundPub, locktime),
+                        1) == 0);
+        check("swapclaim: a counter not yet advanced misses the new key",
+                SwapKeys.findClaimIndex(seed,
+                        Htlc.redeemScript(secretHash, k0.pub(), refundPub, locktime),
+                        0) == -1);
 
         // --- SwapClaimCheck: verify a REAL signed claim, then refuse
         // every tampered shape ---
