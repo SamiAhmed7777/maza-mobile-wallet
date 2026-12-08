@@ -356,6 +356,9 @@ public final class SelfTest {
         section("SwapKeys claim-key derivation + binding (SWAP-3-c-i)");
         swapKeyChecks();
 
+        section("Swap claim offline check + index recovery (SWAP-3-c-ii)");
+        swapClaimChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -2947,6 +2950,158 @@ public final class SelfTest {
                     NetworkParams.MAINNET);
         } catch (RuntimeException e) { bad = true; }
         check("swapkey: signing refuses an unrevealed preimage", bad);
+    }
+
+    /** SWAP-3-c-ii (D28): the txverify-style OFFLINE check on the signed
+     * claim bytes (SwapClaimCheck) + the recovery window scan
+     * (SwapKeys.findClaimIndex). Self-contained fixture. */
+    private static void swapClaimChecks() {
+        String mnZero = "abandon abandon abandon abandon abandon abandon"
+                + " abandon abandon abandon abandon abandon about";
+        byte[] seed = Bip39.mnemonicToSeed(mnZero, "");
+        Bip32.Node k0 = SwapKeys.claimKey(seed, 0);
+        Bip32.Node k1 = SwapKeys.claimKey(seed, 1);
+        Bip32.Node k3 = SwapKeys.claimKey(seed, 3);
+
+        // --- findClaimIndex: the D28 recovery window scan ---
+        String preimageHex = repeat("11", 32);
+        byte[] secret = Hex.fromHex(preimageHex);
+        byte[] secretHash = Htlc.sha256(secret);
+        byte[] refundPub = k1.pub();
+        long locktime = 900000L;
+        String txidHex = repeat("cd", 32);
+
+        check("swapclaim: scan finds the binding index (3 of 5)",
+                SwapKeys.findClaimIndex(seed,
+                        Htlc.redeemScript(secretHash, k3.pub(), refundPub, locktime),
+                        5) == 3);
+        check("swapclaim: scan returns -1 when the window is too small",
+                SwapKeys.findClaimIndex(seed,
+                        Htlc.redeemScript(secretHash, k3.pub(), refundPub, locktime),
+                        3) == -1);
+        check("swapclaim: scan returns -1 on an empty window",
+                SwapKeys.findClaimIndex(seed,
+                        Htlc.redeemScript(secretHash, k0.pub(), refundPub, locktime),
+                        0) == -1);
+        boolean bad = false;
+        try { SwapKeys.findClaimIndex(seed, new byte[]{Htlc.OP_IF}, 4); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapclaim: scan refuses a non-HTLC script", bad);
+        bad = false;
+        try { SwapKeys.findClaimIndex(seed, new byte[32], -1); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapclaim: scan refuses a negative window", bad);
+
+        // --- SwapClaimCheck: verify a REAL signed claim, then refuse
+        // every tampered shape ---
+        byte[] redeem = Htlc.redeemScript(secretHash, k0.pub(), refundPub, locktime);
+        String redeemHex = Hex.toHex(redeem);
+        String escrowAddr = Htlc.p2shAddress(redeem);
+        Bip32.Node destKey = Bip44Maza.keyAt(Bip44Maza.accountNode(seed), 0, 5);
+        String destAddr = Bip44Maza.address(destKey, NetworkParams.MAINNET);
+        byte[] destScript = Bip44Maza.p2pkhScript(destKey);
+        SwapClient.SwapView swap = SwapClient.SwapView.parse(
+                "{\"id\":\"sc1\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"address\":\"" + escrowAddr + "\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + preimageHex + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":100000,"
+                + "\"funding_txid\":\"" + txidHex + "\",\"escrow_vout\":0}");
+        Htlc.Spend spend = SwapKeys.buildSignedClaim(swap, seed, 0, destAddr, 200,
+                NetworkParams.MAINNET);
+        SwapClaimCheck.verifySignedClaim(spend.rawTx, swap, destAddr, 200,
+                NetworkParams.MAINNET);
+        check("swapclaim: a real signed claim passes the offline check", true);
+
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(spend.rawTx, swap, destAddr, 300,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: wrong fee (value mismatch) refused", bad);
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(spend.rawTx, swap, destAddr, 0,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: zero fee refused", bad);
+        Bip32.Node otherDest = Bip44Maza.keyAt(Bip44Maza.accountNode(seed), 0, 6);
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(spend.rawTx, swap,
+                Bip44Maza.address(otherDest, NetworkParams.MAINNET), 200,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: wrong destination refused", bad);
+
+        SwapClient.SwapView otherEscrow = SwapClient.SwapView.parse(
+                "{\"id\":\"sc2\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"address\":\"" + escrowAddr + "\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + preimageHex + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":100000,"
+                + "\"funding_txid\":\"" + repeat("ab", 32) + "\",\"escrow_vout\":0}");
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(spend.rawTx, otherEscrow, destAddr,
+                200, NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: wrong escrow txid refused", bad);
+
+        SwapClient.SwapView wrongVout = SwapClient.SwapView.parse(
+                "{\"id\":\"sc3\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"address\":\"" + escrowAddr + "\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + preimageHex + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":100000,"
+                + "\"funding_txid\":\"" + txidHex + "\",\"escrow_vout\":1}");
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(spend.rawTx, wrongVout, destAddr,
+                200, NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: wrong escrow vout refused", bad);
+
+        SwapClient.SwapView wrongSecret = SwapClient.SwapView.parse(
+                "{\"id\":\"sc4\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"address\":\"" + escrowAddr + "\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + repeat("22", 32) + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":100000,"
+                + "\"funding_txid\":\"" + txidHex + "\",\"escrow_vout\":0}");
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(spend.rawTx, wrongSecret, destAddr,
+                200, NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: mismatched preimage refused", bad);
+
+        byte[] truncated = new byte[spend.rawTx.length - 1];
+        System.arraycopy(spend.rawTx, 0, truncated, 0, truncated.length);
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(truncated, swap, destAddr, 200,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: truncated bytes refused", bad);
+
+        byte[] appended = new byte[spend.rawTx.length + 1];
+        System.arraycopy(spend.rawTx, 0, appended, 0, spend.rawTx.length);
+        appended[appended.length - 1] = 0x00;
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(appended, swap, destAddr, 200,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: trailing bytes refused", bad);
+
+        byte[] locktimeFlipped = spend.rawTx.clone();
+        locktimeFlipped[locktimeFlipped.length - 1] = 0x01; // nLockTime 0 -> 1
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(locktimeFlipped, swap, destAddr,
+                200, NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: nonzero locktime refused", bad);
+
+        byte[] redeemByteFlipped = spend.rawTx.clone();
+        redeemByteFlipped[redeemByteFlipped.length - 8] ^=
+                redeemByteFlipped[redeemByteFlipped.length - 8];
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(redeemByteFlipped, swap, destAddr,
+                200, NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: a flipped byte inside the claim is refused", bad);
+
+        bad = false;
+        try { SwapClaimCheck.verifySignedClaim(new byte[0], swap, destAddr, 200,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapclaim: empty bytes refused", bad);
     }
 
     private static void check(String name, boolean ok) {

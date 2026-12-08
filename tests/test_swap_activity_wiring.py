@@ -126,11 +126,14 @@ class SwapActivityPins(unittest.TestCase):
 
     def test_destroyed_guard(self):
         # Judge polish fold: every background->UI runnable checks the flag.
+        # SWAP-3-c-ii added the claim flow's two guarded posts (success +
+        # failure) and the lockTick early return on top of load(1)/fund(1)
+        # - the live count is 7; widened with the claim flow, never dropped.
         src = _text(ACTIVITY)
         self.assertIn("private volatile boolean destroyed;", src)
         self.assertIn("protected void onDestroy() {\n        destroyed = true;",
                       src)
-        self.assertEqual(src.count("if (destroyed) return;"), 4)
+        self.assertEqual(src.count("if (destroyed) return;"), 7)
 
 
 class ManifestAndSettingsPins(unittest.TestCase):

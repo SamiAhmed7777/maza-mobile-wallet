@@ -1301,6 +1301,52 @@ user can always confirm and send anyway:
   tests/test_swap_keys_crosscheck.py (2; oracle.py independently
   re-derives m/44'/13'/1'/0/{0,1} and the Java pubkeys match byte-for-byte).
 
+## D28 wiring appendix (SWAP-3-c-ii, added 2026-12-08)
+
+- **The claim pipeline order is load-bearing.** Resolve the claim index
+  (persisted `swap_idx.<id>` fast path, SwapKeys.findClaimIndex window
+  scan the recovery fallback, no-bind = refuse - a swap created by a
+  different seed is never signed) -> fresh receive destination (the first
+  index past SelfCustody's `recv_idx` frontier, refused when it would
+  reach ADDR_COUNT = 20, because the bench watch window covers the first
+  20 receive addresses and a destination outside it would be a blind
+  address) -> sign through SwapKeys.buildSignedClaim (every binding check
+  inside) -> SwapClaimCheck.verifySignedClaim ON THE EXACT SIGNED BYTES
+  (the serialization is the ground truth, not the in-memory objects) ->
+  relay. Fee via FeePolicy.feeForSize with one rebuild pass (the claim's
+  shape is otherwise size-stable).
+- **The relay is the tokenless public indexer surface in every build.**
+  SwapActivity holds no bench session handle (the token is memory-only in
+  MainActivity and never crosses to a child screen), so the claim relay
+  rides POST /api/v1/broadcast at IndexerClient.configuredBase - the same
+  route the public wallet uses for all its sends - through
+  Net.withRetry("POST", "/api/v1/broadcast"): the EXISTING spend-class row
+  pinned at EXACTLY one attempt (D27). No new Net row was needed.
+- **D28 state machinery lives in the self-custody prefs store**
+  ("selfcustody", the same file the receive/change frontiers use):
+  `swap_key_alloc` (monotonic allocation counter) and `swap_idx.<id>`
+  (per-swap id -> index). The destination index is NOT a swap-account
+  index: the destination is a receive-account address past the wallet's
+  frontier, and after a successful relay the frontier advances past it
+  (the NEXT mechanic) so the address is never reused.
+- **The claim button gates at the tap** (visible refusal + Diag step, the
+  S-2a dead-button rule): seed exists first, then the LIVE session guard
+  (MainActivity.sActiveGuard.gateNeeded()) - never a local PinGuard
+  instance. SwapActivity enforces the full S-2b child-screen lock
+  lifecycle (background bracket first, then clear, resume gate via the
+  SettingsResumePolicy decision table, 10s tick, onUserInteraction
+  forwarding).
+- **Scope split (honest): the swap-create producer is NOT wired here.**
+  The allocation counter is consumed by the claim half and persisted, but
+  the screen that CREATES a swap (allocate nextIndex, supply the derived
+  pubkey as cp_pubkey, map the returned id -> index) is a separate filed
+  item; until it exists, a claim binds only for swaps whose redeem script
+  embeds a pubkey of an already-allocated swap key (the scan fallback
+  covers map loss). The refund row stays a status line (the device never
+  holds the refund key).
+- Pins (SWAP-3-c-ii): SelfTest.swapClaimChecks (+17, 531 -> 548) +
+  tests/test_swap_claim_wiring.py (18).
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation

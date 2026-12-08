@@ -73,8 +73,15 @@
     <string name="swaps_cancel">Cancel</string>
     <string name="swaps_state_reset">Endpoint changed. Load a swap again.</string>
     <string name="swaps_refund_in_blocks">Refund window opens in %1$d blocks</string>
-    <string name="swaps_signing_pending">Claim/refund signing ships with the wallet-key half.</string>
+    <string name="swaps_signing_pending">Refunds are signed by MazaPay\'s server branch - the device never holds the refund key. Claims are signed on this device when the preimage is revealed.</string>
     <string name="swaps_action_fund">Fund escrow</string>
+    <string name="swaps_action_claim">Claim to a fresh receive address</string>
+    <string name="swaps_claim_no_seed">Create a wallet first (WALLET tab).</string>
+    <string name="swaps_claim_refused_locked">Unlock the wallet first.</string>
+    <string name="swaps_claim_no_key">This wallet holds no claim key for this swap.</string>
+    <string name="swaps_claim_window_full">The receive window has no fresh address left for a claim destination. Open the WALLET tab receive screen and tap NEXT first.</string>
+    <string name="swaps_claim_failed">Claim failed: %1$s</string>
+    <string name="swaps_claim_ok">Claim relayed. Tx %1$s</string>
 
     <string name="autolock_minutes">%1$d min</string>
     <string name="theme_system">System</string>

@@ -216,4 +216,31 @@ public final class SwapKeys {
                 swap.satoshis, Hex.fromHex(swap.redeemScript),
                 Hex.fromHex(swap.secret), key.priv, dest, feeSat);
     }
+
+    // -------------------------------------------------------------- recovery
+
+    /**
+     * D28 recovery fallback: scan the allocated swap-key window (indices
+     * 0..allocated-1) for the key whose pubkey equals the redeem script's
+     * embedded claim pubkey. Returns the matching index, or -1 when no
+     * allocated key binds - a swap created by a different seed is refused,
+     * never guessed. A redeemed id->index mapping in prefs is the fast
+     * path; this scan is what re-derives it (and what runs when the map
+     * is missing).
+     */
+    public static long findClaimIndex(byte[] seed, byte[] redeemScript, long allocated) {
+        if (seed == null || seed.length < 16) {
+            throw new IllegalArgumentException("seed required");
+        }
+        if (allocated < 0 || allocated > 0x7FFFFFFFL) {
+            throw new IllegalArgumentException("allocated window out of range: " + allocated);
+        }
+        byte[] want = claimPubkeyOf(redeemScript);
+        for (long i = 0; i < allocated; i++) {
+            if (MessageDigest.isEqual(claimKey(seed, i).pub(), want)) {
+                return i;
+            }
+        }
+        return -1;
+    }
 }

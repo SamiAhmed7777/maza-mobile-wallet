@@ -84,9 +84,12 @@ public final class SelfCustody {
         void showFatal(String text);
     }
 
-    private static final String SEED_FILE = "selfcustody.seed";
-    private static final String PREFS = "selfcustody";
-    private static final String KEY_RECV_IDX = "recv_idx";
+    /** Package-visible for SwapActivity (SWAP-3-c-ii): the claim flow reads
+     *  the same seed file and receive-frontier prefs; constants only, no
+     *  behavior change. */
+    static final String SEED_FILE = "selfcustody.seed";
+    static final String PREFS = "selfcustody";
+    static final String KEY_RECV_IDX = "recv_idx";
     private static final String KEY_CHANGE_IDX = "change_idx";
     /** M11: receive-chain watch window floor (grow-only, persisted). The
      *  change chain needs no extra floor: changeIndex already persists and
@@ -106,7 +109,7 @@ public final class SelfCustody {
      *  FALLBACK branch; floored by minRelay 1000 sat/kB, validation.h:53).
      *  See crypto/FeePolicy.java + DECISIONS.md D4. */
     private static final long COIN = 100000000L;     // 1 MAZA = 1e8 sats
-    private static final int ADDR_COUNT = 20;        // gap window per chain
+    static final int ADDR_COUNT = 20;        // gap window per chain
 
     /** Palette resolved by the host screen from its LIVE theme (see UiTheme):
      *  card fills, ink and the EditText hint color all come from here, so this
