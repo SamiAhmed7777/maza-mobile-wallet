@@ -359,6 +359,9 @@ public final class SelfTest {
         section("Swap claim offline check + index recovery (SWAP-3-c-ii)");
         swapClaimChecks();
 
+        section("FrontierGate cross-writer gate (FRONTIER-LOCK)");
+        frontierGateChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -3156,6 +3159,66 @@ public final class SelfTest {
         try { SwapClaimCheck.verifySignedClaim(new byte[0], swap, destAddr, 200,
                 NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
         check("swapclaim: empty bytes refused", bad);
+    }
+
+    /** FRONTIER-LOCK: the cross-writer gate for the receive frontier and
+     *  the swap-account allocation counter (the SWAP-3-c-ii judge polish
+     *  residual). Decision rows pin the fail-closed destination contract;
+     *  the hammer pins the gate protocol - N writers allocating under
+     *  the shared LOCK object from one shared counter hand out every
+     *  index exactly once. */
+    private static void frontierGateChecks() throws Exception {
+        check("frontiergate: dest at frontier 0 = 1",
+                FrontierGate.claimDestinationIndex(0, 20) == 1);
+        check("frontiergate: dest at frontier 18 = 19",
+                FrontierGate.claimDestinationIndex(18, 20) == 19);
+        check("frontiergate: dest at the limit refused",
+                FrontierGate.claimDestinationIndex(19, 20) == -1);
+        check("frontiergate: dest past the limit refused",
+                FrontierGate.claimDestinationIndex(25, 20) == -1);
+        check("frontiergate: negative frontier refused",
+                FrontierGate.claimDestinationIndex(-1, 20) == -1);
+        check("frontiergate: int-overflow frontier refused",
+                FrontierGate.claimDestinationIndex(Integer.MAX_VALUE, 20)
+                        == -1);
+        check("frontiergate: zero limit refuses",
+                FrontierGate.claimDestinationIndex(0, 0) == -1);
+        boolean bad = false;
+        try { FrontierGate.claimDestinationIndex(0, -1); }
+        catch (RuntimeException e) { bad = true; }
+        check("frontiergate: negative limit throws", bad);
+        final int writers = 8;
+        final int rounds = 50;
+        final int limit = 1000000;
+        final int[] counter = {0};
+        final java.util.List<Integer> taken =
+                java.util.Collections.synchronizedList(
+                        new java.util.ArrayList<Integer>());
+        Thread[] threads = new Thread[writers];
+        for (int t = 0; t < writers; t++) {
+            threads[t] = new Thread(() -> {
+                for (int r = 0; r < rounds; r++) {
+                    synchronized (FrontierGate.LOCK) {
+                        int d = FrontierGate.claimDestinationIndex(
+                                counter[0], limit);
+                        if (d >= 0) {
+                            counter[0] = d;
+                            taken.add(d);
+                        }
+                    }
+                }
+            }, "frontiergate-hammer-" + t);
+            threads[t].start();
+        }
+        for (Thread th : threads) {
+            th.join();
+        }
+        java.util.Set<Integer> unique = new java.util.HashSet<Integer>(taken);
+        check("frontiergate: hammer allocates exactly writers*rounds",
+                taken.size() == writers * rounds
+                        && counter[0] == writers * rounds);
+        check("frontiergate: hammer hands out every index exactly once",
+                unique.size() == taken.size());
     }
 
     private static void check(String name, boolean ok) {

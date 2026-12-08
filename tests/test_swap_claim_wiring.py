@@ -141,14 +141,33 @@ class SwapActivityClaimPins(unittest.TestCase):
 
     def test_fresh_destination_inside_the_gap_window(self):
         text = _text(SWAPACT)
-        self.assertIn("int destIndex = frontier + 1;", text)
-        self.assertIn("destIndex >= SelfCustody.ADDR_COUNT", text)
+        # FRONTIER-LOCK: the destination is the gate's fail-closed
+        # decision (ONE past the frontier, refused at ADDR_COUNT), not a
+        # bare addition in the Activity.
+        self.assertIn("int frontier = prefsSelf.getInt("
+                      "SelfCustody.KEY_RECV_IDX, 0);", text)
+        self.assertIn(
+            "destIndex = FrontierGate.claimDestinationIndex(frontier,", text)
+        self.assertIn("SelfCustody.ADDR_COUNT);", text)
         self.assertIn("Bip44Maza.keyAt(Bip44Maza.accountNode(seed),\n"
                       "                    Bip44Maza.RECEIVE_CHAIN, destIndex)",
                       text)
-        # The frontier advances past the consumed address (D26/D28).
-        self.assertIn("prefsSelf.edit().putInt(SelfCustody.KEY_RECV_IDX, destIndex)",
-                      text)
+        # The gate RESERVES the destination at allocation time: the
+        # frontier advances INSIDE the gate, before any signing or relay
+        # (D26/D28). The old best-effort post-relay advance was a
+        # cross-writer race (address reuse) - its re-check line is gone.
+        gate_at = text.index(
+            "destIndex = FrontierGate.claimDestinationIndex(frontier,")
+        reserve_at = text.index(
+            "prefsSelf.edit().putInt(SelfCustody.KEY_RECV_IDX, destIndex)")
+        dest_at = text.index("Bip44Maza.keyAt(Bip44Maza.accountNode(seed)")
+        self.assertLess(gate_at, reserve_at,
+                        "the reservation must follow the gate decision")
+        self.assertLess(reserve_at, dest_at,
+                        "key derivation happens after the reservation")
+        self.assertNotIn(
+            "destIndex == prefsSelf.getInt(SelfCustody.KEY_RECV_IDX, 0) + 1",
+            text)
 
     def test_fee_via_feepolicy_and_offline_check_before_relay(self):
         text = _text(SWAPACT)

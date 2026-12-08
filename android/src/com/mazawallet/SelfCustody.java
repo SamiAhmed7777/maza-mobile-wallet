@@ -27,6 +27,7 @@ import com.mazawallet.crypto.Bip32;
 import com.mazawallet.crypto.Bip39;
 import com.mazawallet.crypto.Bip44Maza;
 import com.mazawallet.crypto.FeePolicy;
+import com.mazawallet.crypto.FrontierGate;
 import com.mazawallet.crypto.GapPolicy;
 import com.mazawallet.crypto.MazaUri;
 import com.mazawallet.crypto.NetworkParams;
@@ -602,36 +603,76 @@ public final class SelfCustody {
      *  When every scanned index is used, the window grows past the
      *  highest used index (the follow-up import watches the new frontier)
      *  and the display moves to highestUsed+1 - "receive 21 times without
-     *  manual import". */
+     *  manual import". FRONTIER-LOCK: the persisted frontier is ALSO
+     *  written by SwapActivity (the claim destination reservation), so
+     *  the read-modify-write rebases on the PERSISTED value inside the
+     *  shared gate - this screen's in-memory mirror can be stale, and
+     *  only the persisted value is the shared truth. */
     private void nextReceiveIndex() {
         boolean[] used = lastRecvUsed;
         int next;
-        if (used != null && used.length > 0) {
-            int limit = Math.min(windowBound(), used.length);
-            next = GapPolicy.nextAfter(used, recvIndex, limit);
-            if (next == GapPolicy.NO_INDEX) {
-                int high = GapPolicy.highestUsed(used);
-                // Re-import ONLY when the window actually grew (judge
-                // polish fold): a false return means the frontier is
-                // already inside the persisted window the backend
-                // watches - an extra idempotent import would be
-                // redundant network churn on every NEXT tap in that edge.
-                if (growRecvWindow(GapPolicy.windowFor(high, ADDR_COUNT))) {
-                    ensureWatchImported();
+        boolean moved = false;
+        synchronized (FrontierGate.LOCK) {
+            int fresh = prefs.getInt(KEY_RECV_IDX, 0);
+            if (used != null && used.length > 0) {
+                int limit = Math.min(windowBound(), used.length);
+                if (fresh >= limit) {
+                    // The persisted frontier sits at or past the usage
+                    // scan's edge (a claim reservation ahead of this
+                    // screen's scan). The scan cannot answer there -
+                    // fall through to the plain bounded advance.
+                    next = fresh + 1;
+                    if (next >= windowBound()
+                            && growRecvWindow(GapPolicy.windowFor(next - 1,
+                                    ADDR_COUNT))) {
+                        ensureWatchImported();
+                    }
+                } else {
+                    next = GapPolicy.nextAfter(used, fresh, limit);
+                    if (next == GapPolicy.NO_INDEX) {
+                        int high = GapPolicy.highestUsed(used);
+                        // The window grows past high+1+GAP here. If
+                        // growRecvWindow returned false, the persisted
+                        // window already covers windowFor(high)'s value
+                        // (grow-only contract), so high+1 < windowBound()
+                        // holds below - the persist guard cannot leave
+                        // NEXT without a move in this branch.
+                        // Re-import ONLY when the window actually grew
+                        // (judge polish fold): a false return means the
+                        // frontier is already inside the persisted
+                        // window the backend watches - an extra
+                        // idempotent import would be redundant network
+                        // churn on every NEXT tap in that edge.
+                        if (growRecvWindow(GapPolicy.windowFor(high,
+                                ADDR_COUNT))) {
+                            ensureWatchImported();
+                        }
+                        next = high + 1;
+                    }
                 }
-                next = high + 1;
+            } else {
+                next = fresh + 1;
+                if (next >= windowBound()) {
+                    if (growRecvWindow(GapPolicy.windowFor(next - 1,
+                            ADDR_COUNT))) {
+                        ensureWatchImported();
+                    }
+                }
             }
-        } else {
-            next = recvIndex + 1;
-            if (next >= windowBound()) {
-                if (growRecvWindow(GapPolicy.windowFor(next - 1, ADDR_COUNT))) {
-                    ensureWatchImported();
-                }
+            if (next != fresh && next >= 0 && next < windowBound()) {
+                recvIndex = next;
+                prefs.edit().putInt(KEY_RECV_IDX, next).apply();
+                moved = true;
+            } else if (fresh != recvIndex) {
+                // Mirror re-sync only: the shared frontier moved under
+                // this screen (a claim reservation) without a NEXT
+                // allocation landing. Refresh the display onto the
+                // shared truth; no new index is consumed.
+                recvIndex = fresh;
+                moved = true;
             }
         }
-        if (next != recvIndex && next >= 0 && next < windowBound()) {
-            recvIndex = next;
-            prefs.edit().putInt(KEY_RECV_IDX, recvIndex).apply();
+        if (moved) {
             updateAddress();
         }
     }

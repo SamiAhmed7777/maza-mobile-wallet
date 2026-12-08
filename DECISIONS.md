@@ -1327,8 +1327,12 @@ user can always confirm and send anyway:
   `swap_key_alloc` (monotonic allocation counter) and `swap_idx.<id>`
   (per-swap id -> index). The destination index is NOT a swap-account
   index: the destination is a receive-account address past the wallet's
-  frontier, and after a successful relay the frontier advances past it
-  (the NEXT mechanic) so the address is never reused.
+  frontier, RESERVED under the FrontierGate at allocation time
+  (FRONTIER-LOCK, 2026-12-08) so the address is never re-handed-out -
+  the old best-effort post-relay advance was a cross-writer race with
+  SelfCustody's NEXT mechanic (the failure mode was address reuse,
+  hygiene, not fund loss); a claim that fails after allocation burns
+  the address, the same harmless-gap class as a refused create.
 - **The claim button gates at the tap** (visible refusal + Diag step, the
   S-2a dead-button rule): seed exists first, then the LIVE session guard
   (MainActivity.sActiveGuard.gateNeeded()) - never a local PinGuard
@@ -1371,9 +1375,12 @@ user can always confirm and send anyway:
   untrimmed-whitespace boundary rows) + SelfTest.swapClaimChecks (+2
   producer-window rows) + tests/test_swap_create_wiring.py (18).
   The swap-account counter is written by SwapActivity only (one screen,
-  one in-flight create at a time); the cross-writer lock that the claim
-  half's polish round filed (FRONTIER-LOCK) should cover it too when it
-  lands.
+  one in-flight create at a time); the cross-writer FrontierGate landed
+  with the FRONTIER-LOCK item (2026-12-08) and BOTH counters'
+  read-modify-writes hold the same gate: the receive frontier
+  (SelfCustody's NEXT rebasing on the persisted value + SwapActivity's
+  claim reservation) and swap_key_alloc (the create path, the allocation
+  still persisted BEFORE the POST).
 - Pins (SWAP-3-c-ii): SelfTest.swapClaimChecks (+17, 531 -> 548) +
   tests/test_swap_claim_wiring.py (18).
 

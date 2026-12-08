@@ -20,6 +20,7 @@ import com.mazawallet.crypto.Bip32;
 import com.mazawallet.crypto.Bip39;
 import com.mazawallet.crypto.Bip44Maza;
 import com.mazawallet.crypto.FeePolicy;
+import com.mazawallet.crypto.FrontierGate;
 import com.mazawallet.crypto.Hex;
 import com.mazawallet.crypto.Htlc;
 import com.mazawallet.crypto.NetworkParams;
@@ -508,10 +509,19 @@ public final class SwapActivity extends Activity {
         try {
             String mnemonic = SeedVault.loadOrMigrate(this, SelfCustody.SEED_FILE);
             byte[] seed = Bip39.mnemonicToSeed(mnemonic, "");
-            long next = SwapKeys.nextIndex(prefsSelf.getInt(KEY_SWAP_ALLOC, 0));
-            Bip32.Node key = SwapKeys.claimKey(seed, next);
-            // Allocation consumed BEFORE the POST (D28 producer rule).
-            prefsSelf.edit().putInt(KEY_SWAP_ALLOC, (int) (next + 1)).apply();
+            long next;
+            Bip32.Node key;
+            // FRONTIER-LOCK: the counter read-modify-write holds the
+            // shared gate. The allocation still persists BEFORE the POST
+            // (the D28 producer rule - the POST itself stays outside the
+            // gate); the gate only serializes it against the claim
+            // half's index bookkeeping on the same store.
+            synchronized (FrontierGate.LOCK) {
+                next = SwapKeys.nextIndex(prefsSelf.getInt(KEY_SWAP_ALLOC, 0));
+                key = SwapKeys.claimKey(seed, next);
+                prefsSelf.edit().putInt(KEY_SWAP_ALLOC, (int) (next + 1))
+                        .apply();
+            }
 
             SwapClient client = SwapClient.create(new SwapsTransport(base));
             SwapClient.SwapView v = client.create(CREATE_ROLE, target,
@@ -598,11 +608,25 @@ public final class SwapActivity extends Activity {
                         .apply();
             }
 
-            int frontier = prefsSelf.getInt(SelfCustody.KEY_RECV_IDX, 0);
-            int destIndex = frontier + 1;
-            if (destIndex >= SelfCustody.ADDR_COUNT) {
-                throw new IllegalArgumentException(
-                        getString(R.string.swaps_claim_window_full));
+            // FRONTIER-LOCK: the destination is allocated and RESERVED
+            // under the shared gate - the frontier advances at
+            // allocation, so SelfCustody's NEXT can never hand the same
+            // address out while this claim signs/relays. A claim that
+            // fails after this point burns the address - the same
+            // harmless-gap class as a refused create (D28 producer
+            // rule). The old best-effort post-relay advance was a
+            // cross-writer race (address reuse, D26/D28 hygiene).
+            int destIndex;
+            synchronized (FrontierGate.LOCK) {
+                int frontier = prefsSelf.getInt(SelfCustody.KEY_RECV_IDX, 0);
+                destIndex = FrontierGate.claimDestinationIndex(frontier,
+                        SelfCustody.ADDR_COUNT);
+                if (destIndex < 0) {
+                    throw new IllegalArgumentException(
+                            getString(R.string.swaps_claim_window_full));
+                }
+                prefsSelf.edit().putInt(SelfCustody.KEY_RECV_IDX, destIndex)
+                        .apply();
             }
             Bip32.Node destKey = Bip44Maza.keyAt(Bip44Maza.accountNode(seed),
                     Bip44Maza.RECEIVE_CHAIN, destIndex);
@@ -645,12 +669,6 @@ public final class SwapActivity extends Activity {
             }
             String txid = b.json().optString("txid", spend.txidHex);
 
-            // The claim consumed the destination address: advance the
-            // wallet's receive frontier past it (the NEXT mechanic) so it
-            // is never reused (D26/D28 hygiene).
-            if (destIndex == prefsSelf.getInt(SelfCustody.KEY_RECV_IDX, 0) + 1) {
-                prefsSelf.edit().putInt(SelfCustody.KEY_RECV_IDX, destIndex).apply();
-            }
             AppLog.i("swap claim signed, checked, relayed");
             final String shortId = txid.length() > 12
                     ? txid.substring(0, 6) + ".." + txid.substring(txid.length() - 4)

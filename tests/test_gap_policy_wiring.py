@@ -124,7 +124,9 @@ class SelfCustodyWiring(unittest.TestCase):
         body = self.src[self.src.index("private void nextReceiveIndex()"):]
         body = body[:body.index("private String currentAddress")]
         self.assertIn("GapPolicy.NO_INDEX", body)
-        self.assertIn("growRecvWindow(GapPolicy.windowFor(high, ADDR_COUNT))",
+        # FRONTIER-LOCK: the call wraps across two lines inside the gate
+        # block now - pinned as the wrapped prefix.
+        self.assertIn("growRecvWindow(GapPolicy.windowFor(high,",
                       body)
         self.assertIn("ensureWatchImported();", body)
         self.assertIn("high + 1", body)
@@ -136,8 +138,9 @@ class SelfCustodyWiring(unittest.TestCase):
         body = self.src[self.src.index("private void nextReceiveIndex()"):]
         body = body[:body.index("private String currentAddress")]
         self.assertIn("if (growRecvWindow(", body)
-        self.assertIn("if (growRecvWindow(GapPolicy.windowFor(next - 1, "
-                      "ADDR_COUNT)))", body)
+        # FRONTIER-LOCK: the call wraps across two lines inside the gate
+        # block now - pinned as the wrapped prefix.
+        self.assertIn("growRecvWindow(GapPolicy.windowFor(next - 1,", body)
 
     def test_usage_scan_from_refresh_surfaces(self):
         # The scan consumes the surfaces refresh() already polls.
