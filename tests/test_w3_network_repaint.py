@@ -550,9 +550,9 @@ class OsDayNightFoldWiring(unittest.TestCase):
 
     def test_manifest_handles_uimode_without_recreate(self):
         manifest = read_text(os.path.join(REPO_ROOT, "android", "AndroidManifest.xml"))
-        self.assertEqual(manifest.count("android:configChanges="), 3,
-                         "the three session-bearing activities (Main, "
-                         "Settings, Explorer) declare configChanges; "
+        self.assertEqual(manifest.count("android:configChanges="), 4,
+                         "the four session-bearing activities (Main, "
+                         "Settings, Explorer, Swap) declare configChanges; "
                          "Diagnostics is intentionally stateless (recreate "
                          "re-themes for free)")
         self.assertNotIn('keyboardHidden">', manifest,

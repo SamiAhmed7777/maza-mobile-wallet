@@ -350,6 +350,8 @@ public final class SelfTest {
 
         section("SwapFlowPolicy swap-screen decision core (SWAP-3-a)");
         swapFlowChecks();
+        section("SwapClient.routeKey retry-route mapping (SWAP-3-b)");
+        swapRouteKeyChecks();
 
         System.out.println();
         if (failures == 0) {
@@ -2732,6 +2734,37 @@ public final class SelfTest {
         check("swapflow: note ASCII and secret-free",
                 asciiNotes && !r.note.contains(secretHex) && r.note.length() <= 60,
                 r.note);
+    }
+
+    /** SWAP-3-b: routeKey maps per-resource swap URLs onto the Net table's
+     *  route identity; every unknown shape falls back to "/swaps" (a
+     *  REGISTERED conservative row), never off-table. */
+    private static void swapRouteKeyChecks() {
+        check("swaproute: create path is identity",
+                "/swaps".equals(SwapClient.routeKey("/swaps")));
+        check("swaproute: per-id GET maps to /swaps",
+                "/swaps".equals(SwapClient.routeKey("/swaps/abc-123")));
+        check("swaproute: fund maps to /swaps/fund",
+                "/swaps/fund".equals(SwapClient.routeKey("/swaps/abc-123/fund")));
+        check("swaproute: reconcile maps to /swaps/reconcile",
+                "/swaps/reconcile".equals(
+                        SwapClient.routeKey("/swaps/abc-123/reconcile")));
+        check("swaproute: unknown sub-action falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey("/swaps/abc-123/other")));
+        check("swaproute: empty id falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey("/swaps//fund")));
+        check("swaproute: query stripped",
+                "/swaps/fund".equals(SwapClient.routeKey("/swaps/abc/fund?x=1")));
+        check("swaproute: foreign path falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey("/other/thing")));
+        check("swaproute: non-slash path falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey("swaps/abc/fund")));
+        check("swaproute: trailing slash falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey("/swaps/")));
+        check("swaproute: empty path falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey("")));
+        check("swaproute: null path falls back to /swaps",
+                "/swaps".equals(SwapClient.routeKey(null)));
     }
 
     private static void check(String name, boolean ok) {

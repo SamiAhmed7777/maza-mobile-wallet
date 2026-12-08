@@ -172,6 +172,32 @@ public final class SwapClient {
         return true;
     }
 
+    /**
+     * Canonical retry-table route key for a swaps URL path (SWAP-3-b).
+     * The Net table keys on route identity, not the per-resource URL --
+     * the same convention IndexerClient uses (key "/api/v0/address" for
+     * the URL "/api/v0/address/<addr>"). Shapes: "/swaps" (create; also
+     * the GET per-id alias), "/swaps/&lt;id&gt;/fund" -&gt; "/swaps/fund",
+     * "/swaps/&lt;id&gt;/reconcile" -&gt; "/swaps/reconcile". Any other
+     * shape falls back to "/swaps" so an unknown call resolves to a
+     * REGISTERED row's conservative policy instead of silently landing
+     * on the unregistered one-attempt default.
+     */
+    public static String routeKey(String path) {
+        if (path == null) return "/swaps";
+        String p = path;
+        int q = p.indexOf('?');
+        if (q >= 0) p = p.substring(0, q);
+        if (!p.startsWith("/")) return "/swaps";
+        String[] seg = p.substring(1).split("/", -1);
+        if (seg.length == 0 || !"swaps".equals(seg[0])) return "/swaps";
+        if (seg.length == 1 || seg[1].isEmpty()) return "/swaps";
+        if (seg.length == 2) return "/swaps";
+        if ("fund".equals(seg[2])) return "/swaps/fund";
+        if ("reconcile".equals(seg[2])) return "/swaps/reconcile";
+        return "/swaps";
+    }
+
     private static void requireFunded(SwapView swap) {
         if (!swap.isFunded()) {
             throw new IllegalArgumentException("swap is not funded: " + swap.id);

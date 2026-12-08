@@ -57,6 +57,15 @@
             android:exported="false"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:configChanges="orientation|screenSize|uiMode|keyboardHidden" />
+        <!-- SWAP-3-b: self-custody MazaPay swaps. Not exported: reachable
+             only through the app's own PIN-gated Settings screen. Same
+             configChanges set as Explorer (a day/night flip re-themes in
+             place instead of recreating the screen). -->
+        <activity
+            android:name=".SwapActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="orientation|screenSize|uiMode|keyboardHidden" />
         <!-- M24: in-app console (AppLog ring). Not exported - reachable only
              through the app's own Settings screen; content is status-only
              by contract (AppLog/LogRing scrub as defense-in-depth), so the

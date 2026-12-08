@@ -108,6 +108,19 @@ public final class Net {
             new Route("GET", "/api/v0/proof", 3, false),      // indexer merkle proof read (IDX-8)
             new Route("GET", "/api/v1/address", 3, false),    // indexer inscriptions read (INSC-3)
             new Route("GET", "/api/v1/inscriptions", 3, false), // indexer inscription payload read (INSC-3-b)
+            // SWAP-3-b: the MazaPay /swaps surface. Route keys are route
+            // identity, not per-resource URLs (SwapClient.routeKey maps
+            // /swaps/<id>/fund -> "/swaps/fund"; the same convention the
+            // indexer rows above use). Fund and reconcile are SPEND-shaped
+            // server-side: fund moves MazaPay's escrow funding, reconcile
+            // can trigger the refund broadcast -- never retried. Create is
+            // non-idempotent record creation (a lost response must not
+            // double-create an offer), so it also stays at one attempt.
+            new Route("POST", "/swaps", 1, false),              // create offer: non-idempotent, never retried
+            new Route("POST", "/swaps/fund", 1, true),          // SPEND: MazaPay funds the escrow server-side
+            new Route("POST", "/swaps/reconcile", 1, true),     // SPEND-shaped: can trigger the refund broadcast
+            new Route("GET", "/swaps", 3, false),               // swap view read
+            new Route("GET", "/api/v0/stats", 3, false),        // indexer height evidence for refund rows
             // PUBLIC MODE (v1 wallet surface): the indexer carries the wallet
             // when no bench token exists. The batched read is idempotent; the
             // relay is a SPEND (the signed bytes must never be submitted

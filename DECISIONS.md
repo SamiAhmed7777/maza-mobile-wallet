@@ -1207,6 +1207,47 @@ user can always confirm and send anyway:
   spent-set lifecycle, count-only log lines, the QUANT-2
   advise-only/session-guard/no-network-call/no-send-gate contract).
 
+## D27 — MazaPay /swaps surface in the wallet (SWAP-3-b, added 2026-12-08)
+
+- **The wallet's swaps endpoint pref has an EMPTY default.** No public
+  MazaPay /swaps endpoint exists; exposing one is a Payu gate (the S-6-ii
+  testnet-endpoint precedent). The swaps URL (`swaps_url` pref) is typed by
+  the operator per deployment and validated on save (http(s) + host, the
+  SAME contract as the indexer override - one shared validator). No URL is
+  baked into the APK; the screen's empty state says so in plain language.
+- **Route registration is the conservative shape.** Net's retry table keys
+  on route identity (SwapClient.routeKey maps /swaps/<id>/fund ->
+  "/swaps/fund"; unknown shapes fall back to the registered "/swaps" row,
+  never off-table). fund and reconcile are SPEND-shaped (MazaPay funds the
+  escrow server-side; reconcile can trigger the refund broadcast) - pinned
+  at EXACTLY one attempt like /api/send and /api/broadcast. create is
+  non-idempotent record creation (a lost response must not double-create
+  an offer) - also one attempt, not a spend. GET /swaps and the indexer
+  height-evidence read (/api/v0/stats) are 3-attempt reads.
+- **Scope split (honest shell first).** SWAP-3-b ships the screen shell:
+  load a swap by ID, render its SwapFlowPolicy decision row (SWAP-3-a core),
+  and offer the one action needing no local signing (server-side fund).
+  Claim/refund SIGNING needs the wallet-key derivation design (which
+  derived key signs the escrow claim, how the offer's cp_pubkey is
+  produced) and is a separately filed item; the row's note + a
+  signing-pending line say so on screen (never a silent dead end).
+- **Refund-window evidence is height-evidence, fail-closed.** The screen
+  reads chain height from the indexer /api/v0/stats; any failure reads as
+  height-unknown and the policy refuses the refund action
+  (REFUND_UNKNOWN). A corrupt-LOW height can only delay a refund; the
+  refund tx is non-final before the real locktime and the node rejects it.
+- Pins: tests/test_swap_activity_wiring.py (21) +
+  SelfTest.swapRouteKeyChecks (12). The battery's endpoint inventory finds
+  no new URL in the APK.
+- Judge polish folded WITH DISCLOSURE (GLM stand-in verdict B, zero
+  blockers, urn:ump:gguuoequheoo5tjacb5g7ksthlagylvbrsqwdrzm6adck3rlk5ta):
+  (1) the fund request now shows a confirmation dialog first (it
+  authorizes a SERVER-SIDE spend - cancel aborts before any network
+  call); (2) changing or clearing the endpoint clears the loaded swap
+  view and withdraws the fund action (a view from the OLD endpoint is
+  never actionable against a new one); (3) every background-to-UI
+  runnable checks a volatile destroyed flag set in onDestroy.
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation

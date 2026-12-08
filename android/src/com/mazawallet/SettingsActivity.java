@@ -284,6 +284,15 @@ public final class SettingsActivity extends Activity {
         explorer.addView(button(getString(R.string.settings_explorer_open), accent, bg,
                 v -> startActivity(new Intent(this, ExplorerActivity.class))));
 
+        // ---- SWAP-3-b: MazaPay swaps entry (self-custody) ----
+        LinearLayout swaps = card();
+        root.addView(swaps, mp(0, 0, 0, dp(12)));
+        swaps.addView(label(getString(R.string.settings_swaps), 13, accent, Typeface.BOLD));
+        swaps.addView(label(getString(R.string.settings_swaps_note), 12, muted,
+                Typeface.NORMAL), mp(0, dp(6), 0, dp(6)));
+        swaps.addView(button(getString(R.string.settings_swaps_open), accent, bg,
+                v -> startActivity(new Intent(this, SwapActivity.class))));
+
         // ---- wallet management entry ----
         LinearLayout wallet = card();
         root.addView(wallet, mp(0, 0, 0, dp(12)));

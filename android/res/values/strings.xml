@@ -43,6 +43,38 @@
     <string name="explorer_proof_unconfirmed">Proof: not available (unconfirmed)</string>
     <string name="explorer_insc_header">Inscriptions in this transaction:</string>
     <string name="explorer_insc_payload_unavailable">Payload unavailable (indexer error)</string>
+    <!-- SWAP-3-b: MazaPay swaps (self-custody). The swaps endpoint pref has
+         an EMPTY default: no public MazaPay /swaps endpoint exists, and
+         public exposure is a Payu gate (S-6-ii testnet-endpoint precedent). -->
+    <string name="settings_swaps">MAZAPAY SWAPS</string>
+    <string name="settings_swaps_note">Atomic swaps with MazaPay. Your keys never leave this device.</string>
+    <string name="settings_swaps_open">Open swaps</string>
+    <string name="swaps_title">MazaPay swaps</string>
+    <string name="swaps_subtitle">Self-custody HTLC swaps - signed on this device</string>
+    <string name="swaps_endpoint_label">MazaPay swaps endpoint</string>
+    <string name="swaps_endpoint_hint">Enter the operator\'s swaps URL</string>
+    <string name="swaps_endpoint_save">Save endpoint</string>
+    <string name="swaps_endpoint_saved">Endpoint saved.</string>
+    <string name="swaps_endpoint_cleared">Endpoint cleared.</string>
+    <string name="swaps_endpoint_bad">Enter a valid http(s) URL.</string>
+    <string name="swaps_endpoint_empty">No MazaPay swaps endpoint configured. Enter the operator\'s swaps URL above.</string>
+    <string name="swaps_id_hint">Swap ID</string>
+    <string name="swaps_load">Load swap</string>
+    <string name="swaps_loading">Loading swap...</string>
+    <string name="swaps_working">Working...</string>
+    <string name="swaps_done">Done.</string>
+    <string name="swaps_ready">Load a swap by ID to see its state.</string>
+    <string name="swaps_no_id">Enter a swap ID first.</string>
+    <string name="swaps_load_failed">Swap load failed: %1$s</string>
+    <string name="swaps_fund_failed">Fund request failed: %1$s</string>
+    <string name="swaps_fund_confirm_title">Fund escrow?</string>
+    <string name="swaps_fund_confirm_body">This asks MazaPay to fund the escrow for swap %1$s from its wallet. Continue?</string>
+    <string name="swaps_fund_confirm_ok">Fund</string>
+    <string name="swaps_cancel">Cancel</string>
+    <string name="swaps_state_reset">Endpoint changed. Load a swap again.</string>
+    <string name="swaps_refund_in_blocks">Refund window opens in %1$d blocks</string>
+    <string name="swaps_signing_pending">Claim/refund signing ships with the wallet-key half.</string>
+    <string name="swaps_action_fund">Fund escrow</string>
 
     <string name="autolock_minutes">%1$d min</string>
     <string name="theme_system">System</string>

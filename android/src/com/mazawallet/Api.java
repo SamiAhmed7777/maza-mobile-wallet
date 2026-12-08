@@ -49,6 +49,17 @@ public final class Api {
     /** Body != null means POST (UTF-8 JSON). token may be null (no auth). */
     public static Resp http(String baseUrl, String token, String method,
             String path, JSONObject body) throws IOException {
+        return httpRaw(baseUrl, token, method, path,
+                body == null ? null : body.toString());
+    }
+
+    /** SWAP-3-b raw-body variant: sends the EXACT bytes the caller built
+     *  (SwapClient composes its own JSON; a JSONObject round-trip would
+     *  re-serialize it). A separate NAME rather than a String overload so
+     *  existing bare-null call sites stay unambiguous. Same single choke
+     *  point, same M24 status line. body != null means POST (UTF-8 JSON). */
+    public static Resp httpRaw(String baseUrl, String token, String method,
+            String path, String body) throws IOException {
         HttpURLConnection c =
                 (HttpURLConnection) new URL(baseUrl + path).openConnection();
         try {
@@ -63,7 +74,7 @@ public final class Api {
             if (body != null) {
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                c.getOutputStream().write(body.toString().getBytes("UTF-8"));
+                c.getOutputStream().write(body.getBytes("UTF-8"));
             }
             int code = c.getResponseCode();
             InputStream in = code >= HttpURLConnection.HTTP_BAD_REQUEST

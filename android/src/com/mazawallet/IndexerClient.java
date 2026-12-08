@@ -35,7 +35,9 @@ public final class IndexerClient {
         return DEFAULT_INDEXER_BASE;
     }
 
-    private static String validHttpBase(String value) {
+    /** Package-visible so SwapActivity's endpoint card validates with the
+     *  SAME contract (SWAP-3-b) - one validation, no drift. */
+    static String validHttpBase(String value) {
         try {
             URI uri = new URI(value);
             if (uri.getHost() == null || !("http".equalsIgnoreCase(uri.getScheme())
@@ -56,6 +58,14 @@ public final class IndexerClient {
 
     public Api.Resp block(String height) throws IOException {
         return get("/api/v0/block", "/api/v0/block/" + height);
+    }
+
+    /** SWAP-3-b: chain-height evidence for the swap screen's refund rows
+     *  (SwapFlowPolicy fail-closes the refund window without it). The
+     *  stats JSON carries "height"; callers read it defensively and treat
+     *  any failure as height-unknown (the policy's REFUND_UNKNOWN state). */
+    public Api.Resp stats() throws IOException {
+        return get("/api/v0/stats", "/api/v0/stats");
     }
 
     /** IDX-8: the merkle proof that txid is in the block at height. */
