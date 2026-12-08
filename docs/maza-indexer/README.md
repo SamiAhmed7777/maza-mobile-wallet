@@ -374,25 +374,60 @@ serve an index built from blocks that are no longer in the chain.
 
 **What to do:**
 
-1. Read the log - it names the height where the mismatch was found:
+1. Read the log - it names TWO heights, and the one to delete is not the
+   first one:
    ```sh
    journalctl -u maza-indexer -n 100 --no-pager | grep -i -A5 -B5 mismatch
    ```
+   A prevhash-mismatch line looks like `height H: prevhash <hash> !=
+   stored block H-1 hash <hash> -- reorg or manual step needed`.
+   `H` is the height the crawler was **fetching** when it stopped - the
+   first block of the node's new chain. The `stored block H-1` half names
+   the highest block the index still holds that the new chain replaced.
+   The height you delete comes from the **stored block** half, never
+   from `H` (step 3 pins it exactly).
 2. Check that your node is fine and synced:
    ```sh
    <your-node-cli> getblockchaininfo | head -20
    ```
 3. Delete the index data for the affected range so the indexer re-ingests
    it from the new chain. `--reorg-delete` **requires the height** - it
-   deletes every block at or above that height:
+   deletes every block at or above that height. That height is the
+   **stale tip**: the lowest height whose stored hash no longer matches
+   the node's `getblockhash` - the top of the stale range (on a deeper
+   reorg every height above it mismatches too, so "lowest mismatch" is
+   what pins the top). Deleting the height the mismatch was
+   *reported* at instead leaves the stale block in place, and the very
+   next crawl aborts again on the same stored-tip check - this exact
+   wrong-height deletion happened live twice (2026-12-06: mismatch
+   reported at 4510344, cured by deleting 4510343; 2026-12-07: mismatch
+   reported at 4512191, cured by deleting 4512190). Do not assume the
+   reported height is stale tip + 1 either - pin the fork point before
+   deleting by comparing stored vs node hashes over a small recent
+   range, walking DOWN from the reported height and stopping at the
+   first disagreement:
+   ```sh
+   # stored hash (display order - the same form getblockhash prints):
+   sqlite3 /var/lib/maza-indexer/maza_indexer.db \
+     "SELECT hash FROM blocks WHERE height=<H>"
+   # the node's hash for the same height:
+   <your-node-cli> getblockhash <H>
+   ```
+   Repeat that pair of queries at each height, decrementing `<H>`, until
+   the two disagree. Two things to expect while you walk: at the reported
+   height itself the stored query may return no row at all - the crawler
+   never got to store that block - which means "no stored block", not a
+   disagreement; and the first height where the two hashes disagree is
+   the stale tip, while the height below it agrees again - that
+   agreement is your confirmation the fork point is right. Delete from
+   the stale tip:
    ```sh
    sudo bash -c 'set -a; . /etc/maza-indexer.env; set +a; \
-     /opt/maza-indexer/current/bin/maza-indexer-launcher --reorg-delete <height>'
+     /opt/maza-indexer/current/bin/maza-indexer-launcher --reorg-delete <stale-tip-height>'
    ```
    The command does the deletion in one transaction, recomputes the
    affected address balances, rewinds the cursor to just below the height
-   you gave it, and exits. The next `run` re-crawls that span. Use the
-   height the mismatch was reported at.
+   you gave it, and exits. The next `run` re-crawls that span.
 
    **Budget real time for it.** A one-block delete on a large, cold
    database is not instant: the affected-address balance recompute is
