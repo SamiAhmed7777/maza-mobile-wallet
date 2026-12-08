@@ -75,8 +75,13 @@ class TestFailSafeDelegation(unittest.TestCase):
         self.assertIn("ADDRESS_VERSION = NetworkParams.MAINNET.pubkeyVersion",
                       src)
         self.assertIn("WIF_VERSION = NetworkParams.MAINNET.wifVersion", src)
-        # derivation path is network-independent (coin 13, unchanged)
-        self.assertIn('"m/44\'/" + COIN_TYPE + "\'/0\'"', src)
+        # derivation path is network-independent (coin 13, unchanged). The
+        # account level is now a parameter (D28 swap account); the
+        # un-parameterized entry point delegates at account 0, so the
+        # account-0 path is still m/44'/13'/0' - pinned BOTH ways.
+        self.assertIn('"m/44\'/" + COIN_TYPE + "\'/" + account + "\'"', src)
+        self.assertIn("public static Bip32.Node accountNode(byte[] seed) {", src)
+        self.assertIn("return accountNode(seed, 0);", src)
 
     def test_network_aware_overloads_exist(self):
         src = read(B44)

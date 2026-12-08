@@ -353,6 +353,9 @@ public final class SelfTest {
         section("SwapClient.routeKey retry-route mapping (SWAP-3-b)");
         swapRouteKeyChecks();
 
+        section("SwapKeys claim-key derivation + binding (SWAP-3-c-i)");
+        swapKeyChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -2765,6 +2768,185 @@ public final class SelfTest {
                 "/swaps".equals(SwapClient.routeKey("")));
         check("swaproute: null path falls back to /swaps",
                 "/swaps".equals(SwapClient.routeKey(null)));
+    }
+
+    /** SWAP-3-c-i (D28): the swap claim key's derivation and every
+     *  fail-closed binding the signing pipeline enforces BEFORE a
+     *  signature exists. */
+    private static void swapKeyChecks() {
+        String mnZero = "abandon abandon abandon abandon abandon abandon"
+                + " abandon abandon abandon abandon abandon about";
+        byte[] seed = Bip39.mnemonicToSeed(mnZero, "");
+        Bip32.Node k0 = SwapKeys.claimKey(seed, 0);
+        Bip32.Node k0again = SwapKeys.claimKey(seed, 0);
+        Bip32.Node k1 = SwapKeys.claimKey(seed, 1);
+        Bip32.Node acct0recv0 = Bip44Maza.keyAt(Bip44Maza.accountNode(seed), 0, 0);
+        Bip32.Node acct0change0 = Bip44Maza.keyAt(Bip44Maza.accountNode(seed), 1, 0);
+
+        check("swapkey: re-derivation deterministic",
+                k0.priv.equals(k0again.priv));
+        check("swapkey: swap account 1 key != account-0 receive key 0",
+                !k0.priv.equals(acct0recv0.priv));
+        check("swapkey: swap account 1 key != account-0 change key 0",
+                !k0.priv.equals(acct0change0.priv));
+        check("swapkey: index 0 != index 1",
+                !k0.priv.equals(k1.priv));
+
+        boolean bad = false;
+        try { SwapKeys.claimKey(null, 0); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: null seed refused", bad);
+        bad = false;
+        try { SwapKeys.claimKey(new byte[8], 0); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: short seed refused", bad);
+        bad = false;
+        try { SwapKeys.claimKey(seed, -1); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: negative index refused", bad);
+        bad = false;
+        try { SwapKeys.claimKey(seed, 1L + Integer.MAX_VALUE); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapkey: index beyond int range refused", bad);
+        bad = false;
+        try { SwapKeys.nextIndex(-1); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: negative counter refused", bad);
+        check("swapkey: nextIndex monotonic",
+                SwapKeys.nextIndex(0) == 0 && SwapKeys.nextIndex(7) == 7);
+
+        // A REAL redeem script from Htlc, bound to k0's pubkey (k1 plays
+        // the counterparty/refund side).
+        String preimageHex = repeat("11", 32);
+        byte[] secret = Hex.fromHex(preimageHex);
+        byte[] secretHash = Htlc.sha256(secret);
+        byte[] claimPub = k0.pub();
+        byte[] refundPub = k1.pub();
+        long locktime = 900000L;
+        byte[] redeem = Htlc.redeemScript(secretHash, claimPub, refundPub, locktime);
+        String redeemHex = Hex.toHex(redeem);
+        String escrowAddr = Htlc.p2shAddress(redeem);
+        String txidHex = repeat("cd", 32);
+
+        check("swapkey: claimPubkeyOf returns the claim-branch pubkey",
+                java.security.MessageDigest.isEqual(
+                        SwapKeys.claimPubkeyOf(redeem), claimPub));
+        bad = false;
+        try { SwapKeys.claimPubkeyOf(Hex.fromHex(repeat("ab", 21))); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapkey: foreign-shape redeem script refused", bad);
+
+        SwapClient.SwapView swap = SwapClient.SwapView.parse(
+                "{\"id\":\"sk1\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"address\":\"" + escrowAddr + "\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + preimageHex + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":100000,"
+                + "\"funding_txid\":\"" + txidHex + "\",\"escrow_vout\":0}");
+        SwapKeys.requireBinding(swap, k0); // must not throw
+        check("swapkey: binding holds for the matching key", true);
+        bad = false;
+        try { SwapKeys.requireBinding(swap, k1); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: binding refuses a foreign derived key", bad);
+        bad = false;
+        try {
+            SwapKeys.requireBinding(SwapClient.SwapView.parse(
+                    "{\"id\":\"sk4\",\"role\":\"offer\","
+                    + "\"address\":\"" + escrowAddr + "\","
+                    + "\"redeem_script\":\"" + redeemHex + "\","
+                    + "\"satoshis\":100000,\"escrow_vout\":0}"), k0);
+        } catch (RuntimeException e) { bad = true; }
+        check("swapkey: binding refuses an unfunded view", bad);
+        bad = false;
+        try {
+            SwapKeys.requireBinding(SwapClient.SwapView.parse(
+                    "{\"id\":\"sk5\",\"role\":\"offer\","
+                    + "\"address\":\"" + repeat("aa", 17) + "\","
+                    + "\"redeem_script\":\"" + redeemHex + "\","
+                    + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                    + "\"secret\":\"" + preimageHex + "\","
+                    + "\"satoshis\":100000,\"funding_txid\":\"" + txidHex + "\","
+                    + "\"escrow_vout\":0}"), k0);
+        } catch (RuntimeException e) { bad = true; }
+        check("swapkey: binding refuses a tampered escrow address", bad);
+
+        SwapKeys.requirePreimageMatches(swap); // must not throw
+        check("swapkey: preimage matches its hash", true);
+        bad = false;
+        try { SwapKeys.requirePreimageMatches(SwapClient.SwapView.parse(
+                "{\"id\":\"sk6\",\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + repeat("22", 32) + "\","
+                + "\"satoshis\":1,\"funding_txid\":\"" + txidHex + "\","
+                + "\"escrow_vout\":0}")); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: wrong preimage refused", bad);
+        bad = false;
+        try { SwapKeys.requirePreimageMatches(SwapClient.SwapView.parse(
+                "{\"id\":\"sk7\",\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"satoshis\":1,\"funding_txid\":\"" + txidHex + "\","
+                + "\"escrow_vout\":0}")); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: unrevealed preimage refused", bad);
+
+        String destAddr = Bip44Maza.address(acct0recv0);
+        byte[] destScript = SwapKeys.requireP2pkhDest(destAddr, NetworkParams.MAINNET);
+        check("swapkey: wallet P2PKH destination accepted, script derived",
+                destScript.length == 25
+                        && java.util.Arrays.equals(destScript,
+                                Bip44Maza.p2pkhScript(acct0recv0)));
+        bad = false;
+        try { SwapKeys.requireP2pkhDest(destAddr, NetworkParams.TESTNET); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapkey: cross-network destination refused", bad);
+        bad = false;
+        try { SwapKeys.requireP2pkhDest(escrowAddr, NetworkParams.MAINNET); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapkey: P2SH destination refused", bad);
+        bad = false;
+        try { SwapKeys.requireP2pkhDest("not a base58 addr!", NetworkParams.MAINNET); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapkey: malformed destination refused", bad);
+        bad = false;
+        try { SwapKeys.requireP2pkhDest("", NetworkParams.MAINNET); }
+        catch (RuntimeException e) { bad = true; }
+        check("swapkey: empty destination refused", bad);
+
+        Htlc.Spend spend = SwapKeys.buildSignedClaim(swap, seed, 0, destAddr, 200,
+                NetworkParams.MAINNET);
+        check("swapkey: signed claim builds with a 64-hex txid",
+                spend.txidHex != null && spend.txidHex.length() == 64
+                        && SwapClient.isHex(spend.txidHex));
+        Htlc.Spend spend2 = SwapKeys.buildSignedClaim(swap, seed, 0, destAddr, 200,
+                NetworkParams.MAINNET);
+        check("swapkey: claim signing deterministic (RFC6979)",
+                spend.txidHex.equals(spend2.txidHex));
+        check("swapkey: signed claim pays the destination script",
+                containsBytes(spend.rawTx, destScript));
+        bad = false;
+        try { SwapKeys.buildSignedClaim(swap, seed, 1, destAddr, 200,
+                NetworkParams.MAINNET); } catch (RuntimeException e) { bad = true; }
+        check("swapkey: signing refuses a foreign derived key", bad);
+        bad = false;
+        try { SwapKeys.buildSignedClaim(SwapClient.SwapView.parse(
+                "{\"id\":\"sk9\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"address\":\"" + escrowAddr + "\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                + "\"secret\":\"" + repeat("22", 32) + "\","
+                + "\"locktime\":" + locktime + ",\"satoshis\":100000,"
+                + "\"funding_txid\":\"" + txidHex + "\",\"escrow_vout\":0}"),
+                seed, 0, destAddr, 200, NetworkParams.MAINNET);
+        } catch (RuntimeException e) { bad = true; }
+        check("swapkey: signing refuses a wrong preimage", bad);
+        bad = false;
+        try {
+            SwapKeys.buildSignedClaim(SwapClient.SwapView.parse(
+                    "{\"id\":\"sk8\",\"role\":\"offer\","
+                    + "\"address\":\"" + escrowAddr + "\","
+                    + "\"redeem_script\":\"" + redeemHex + "\","
+                    + "\"secret_hash\":\"" + Hex.toHex(secretHash) + "\","
+                    + "\"satoshis\":100000,\"funding_txid\":\"" + txidHex + "\","
+                    + "\"escrow_vout\":0}"), seed, 0, destAddr, 200,
+                    NetworkParams.MAINNET);
+        } catch (RuntimeException e) { bad = true; }
+        check("swapkey: signing refuses an unrevealed preimage", bad);
     }
 
     private static void check(String name, boolean ok) {

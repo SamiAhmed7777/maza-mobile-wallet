@@ -1248,6 +1248,59 @@ user can always confirm and send anyway:
   never actionable against a new one); (3) every background-to-UI
   runnable checks a volatile destroyed flag set in onDestroy.
 
+## D28 — Swap claim signing: the wallet key (SWAP-3-c-i, added 2026-12-08)
+
+- **The wallet signs ONLY the claim branch.** MazaPay's /swaps contract
+  (swaps.py create_swap) builds the redeem script as
+  build_htlc_redeem(s_hash, cp, refund_pubkey, locktime): claim_pubkey =
+  cp_pubkey = the WALLET's key (supplied at swap create); refund_pubkey =
+  MazaPay's own server-side refund key (chain.new_refund_address()). The
+  device never holds refundPriv, so a wallet-side refund SIGNING is
+  impossible by contract; the screen's refund affordance stays a status
+  line (the SwapFlowPolicy window row), and only the claim is wired to
+  sign. Htlc.refund stays available (desktop-tested) for a future
+  contract where the wallet supplies the refund key.
+- **The claim key is a dedicated BIP44 account: m/44'/13'/1'/0/<index>.**
+  Account 0 stays exactly as MazaCore inherited (receive/change/gap
+  windows live there); the swap account is additive, so a swap key can
+  never collide with a watched or change address. Indexes are allocated
+  monotonically (SwapKeys.nextIndex, never reused: the escrow embeds the
+  key's pubkey at create time) and recorded per swap by the wiring half
+  (swap-id -> index in prefs), so every key is re-derivable from the seed
+  alone; recovery fallback = scan the allocated index window against the
+  redeem script's embedded claim pubkey (SwapKeys.claimPubkeyOf).
+- **Fail-closed binding before any signature.** SwapKeys requires ALL of:
+  the redeem script parses as OUR HTLC shape and its claim-branch pubkey
+  equals the derived key's pubkey (wrong seed / wrong swap = refuse); the
+  recomputed P2SH escrow address (Htlc.p2shAddress) equals the view's
+  address; sha256(preimage) equals the view's secret_hash (a claim whose
+  preimage does not match the script hash is never signed); the
+  destination is a well-formed MAZA P2PKH address of the active network
+  (base58check payload version == params.pubkeyVersion - the version byte
+  lives in the ADDRESS, never in the script bytes). Any failure refuses
+  the spend loudly.
+- **Destination of claimed funds: a fresh wallet receive address**
+  (P2PKH, active network), supplied by the wiring half from the gap-managed
+  receive window - never a reused address (D26 hygiene) and never an
+  external address. The pure class validates address form and version;
+  freshness is the wiring half's obligation, stated here.
+- **Fee: the inherited FeePolicy rate** (D4 chain), computed by the
+  wiring half; outValue = escrow - fee must stay positive (Htlc guard).
+- **Nothing broadcasts without the standing spend guards** (D27's
+  one-attempt relay rows + the txverify-style offline check before relay;
+  the wiring half owns the relay registration).
+- Engineering choices (not coin policy): the swap account number (1), the
+  index-counter persistence shape, and the destination-freshness rule.
+  The wire contract itself (claim = cp branch, refund = server branch) is
+  MazaPay's, inherited verbatim. Bip44Maza gains an additive
+  accountNode(seed, account) overload; the un-parameterized entry point
+  delegates at account 0 (zero behavior change, existing vectors
+  unchanged).
+- Pins: SelfTest.swapKeyChecks (+30, 501 -> 531) +
+  tests/test_swap_keys_wiring.py (15) +
+  tests/test_swap_keys_crosscheck.py (2; oracle.py independently
+  re-derives m/44'/13'/1'/0/{0,1} and the Java pubkeys match byte-for-byte).
+
 ## Status
 - Decisions locked 2026-11-15. No Payu-routing needed for these defaults — all
   inherited. Coin-policy changes (e.g. proposing a different confirmation

@@ -25,8 +25,19 @@ public final class Bip44Maza {
      *  network-independent (SLIP-44 coin 13 on both MazaCore networks) —
      *  only the ENCODING version bytes differ per network. */
     public static Bip32.Node accountNode(byte[] seed) {
+        return accountNode(seed, 0);
+    }
+
+    /** m/44'/13'/<account>' account node (D28: the swap-claim keys live at
+     *  account 1, so a swap key can never collide with account 0's watched
+     *  receive/change windows). The account-0 call site above delegates
+     *  here unchanged — zero behavior change for existing derivations. */
+    public static Bip32.Node accountNode(byte[] seed, int account) {
+        if (account < 0) {
+            throw new IllegalArgumentException("account must be >= 0: " + account);
+        }
         return Bip32.derive(Bip32.masterKey(seed),
-                "m/44'/" + COIN_TYPE + "'/0'");
+                "m/44'/" + COIN_TYPE + "'/" + account + "'");
     }
 
     /** Key at m/44'/13'/0'/<chain>/<index>. */
