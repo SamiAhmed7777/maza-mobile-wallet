@@ -348,6 +348,9 @@ public final class SelfTest {
         section("SwapClient MazaPay /swaps client (SWAP-2)");
         swapClientChecks();
 
+        section("SwapFlowPolicy swap-screen decision core (SWAP-3-a)");
+        swapFlowChecks();
+
         System.out.println();
         if (failures == 0) {
             System.out.println("ALL " + total + " CHECKS PASSED");
@@ -2621,6 +2624,114 @@ public final class SelfTest {
                 !containsBytes(refund.rawTx, secret));
         check("swapclient: refund spend differs from the claim spend",
                 !refund.txidHex.equals(claim.txidHex));
+    }
+
+    /** SwapFlowPolicy decision rows: fail-closed mirrors of SwapClient's
+     *  signing guards, claim-over-refund priority, CLTV window evidence. */
+    private static void swapFlowChecks() {
+        final long locktime = 900000L;
+        final String redeemHex = repeat("ab", 21);
+        final String txidHex = repeat("cd", 32);
+        final String secretHex = repeat("11", 32);
+
+        // null view: fail closed, offer nothing.
+        SwapFlowPolicy.Row r = SwapFlowPolicy.row(null, 800000L);
+        check("swapflow: null view offers nothing",
+                r.action.equals(SwapFlowPolicy.ACT_NONE) && !r.canFund
+                        && !r.canClaim && !r.canRefund
+                        && r.blocksToRefund == SwapFlowPolicy.REFUND_UNKNOWN,
+                r.action + "/" + r.blocksToRefund);
+
+        // Unfunded: the one legal action is the server-side fund request.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse("{\"id\":\"s1\",\"role\":\"offer\","
+                + "\"redeem_script\":\"" + redeemHex + "\"}"), 800000L);
+        check("swapflow: unfunded offers fund only",
+                r.action.equals(SwapFlowPolicy.ACT_FUND) && r.canFund
+                        && !r.canClaim && !r.canRefund
+                        && r.blocksToRefund == SwapFlowPolicy.REFUND_UNKNOWN,
+                r.action);
+
+        // Funded but malformed escrow views: the client would refuse any
+        // spend, so the policy offers nothing (three defect shapes).
+        String funded = "{\"id\":\"s2\",\"role\":\"offer\",\"status\":\"locked\","
+                + "\"redeem_script\":\"" + redeemHex + "\","
+                + "\"secret\":\"" + secretHex + "\",\"locktime\":" + locktime + ","
+                + "\"satoshis\":1050000000,\"funding_txid\":\"" + txidHex + "\","
+                + "\"escrow_vout\":1}";
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"satoshis\":1050000000", "\"satoshis\":0")), 800000L);
+        check("swapflow: zero-satoshi escrow offers nothing",
+                r.action.equals(SwapFlowPolicy.ACT_NONE) && !r.canClaim && !r.canRefund,
+                r.action);
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"escrow_vout\":1", "\"escrow_vout\":-1")), 800000L);
+        check("swapflow: negative vout offers nothing",
+                r.action.equals(SwapFlowPolicy.ACT_NONE), r.action);
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"redeem_script\":\"" + redeemHex + "\"",
+                        "\"redeem_script\":\"\"")), 800000L);
+        check("swapflow: empty redeem script offers nothing",
+                r.action.equals(SwapFlowPolicy.ACT_NONE), r.action);
+
+        // Funded + preimage revealed, before CLTV: claim is the primary,
+        // refund still locked, blocks-to-refund measured.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(funded), 800000L);
+        check("swapflow: claimable before CLTV",
+                r.action.equals(SwapFlowPolicy.ACT_CLAIM) && r.canClaim
+                        && !r.canRefund && !r.expired
+                        && r.blocksToRefund == locktime - 800000L,
+                r.action + "/" + r.blocksToRefund);
+
+        // Height == locktime: refund window open, claim still outranks it.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(funded), locktime);
+        check("swapflow: at locktime claim outranks refund",
+                r.action.equals(SwapFlowPolicy.ACT_CLAIM) && r.canClaim
+                        && r.canRefund && r.expired && r.blocksToRefund == 0L,
+                r.action + "/" + r.blocksToRefund);
+
+        // Funded, no preimage yet, before CLTV: nothing to do but wait for
+        // reconcile to surface the counterparty's reveal.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"secret\":\"" + secretHex + "\",", "")), 800000L);
+        check("swapflow: no preimage before CLTV offers nothing",
+                r.action.equals(SwapFlowPolicy.ACT_NONE) && !r.canClaim && !r.canRefund
+                        && r.blocksToRefund == locktime - 800000L,
+                r.action + "/" + r.blocksToRefund);
+
+        // Funded, no preimage, window open: refund is the primary escape.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"secret\":\"" + secretHex + "\",", "")), locktime + 10L);
+        check("swapflow: expired without preimage refunds",
+                r.action.equals(SwapFlowPolicy.ACT_REFUND) && r.canRefund && r.expired
+                        && !r.canClaim && r.blocksToRefund == 0L,
+                r.action);
+
+        // No locktime recorded: the client refuses the refund, so does the row.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"locktime\":" + locktime, "\"locktime\":0")),
+                locktime + 10L);
+        check("swapflow: zero locktime blocks refund",
+                !r.canRefund && r.blocksToRefund == SwapFlowPolicy.REFUND_UNKNOWN,
+                "" + r.blocksToRefund);
+
+        // No chain-height evidence: fail closed on the refund window.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(
+                funded.replace("\"secret\":\"" + secretHex + "\",", "")), 0L);
+        check("swapflow: no height evidence blocks refund",
+                !r.canRefund && r.blocksToRefund == SwapFlowPolicy.REFUND_UNKNOWN,
+                "" + r.blocksToRefund);
+
+        // Notes are short, ASCII, and never quote the preimage.
+        r = SwapFlowPolicy.row(SwapClient.SwapView.parse(funded), 800000L);
+        boolean asciiNotes = true;
+        for (String n : new String[]{r.note}) {
+            for (int i = 0; i < n.length(); i++) {
+                if (n.charAt(i) > 126 || n.charAt(i) < 32) asciiNotes = false;
+            }
+        }
+        check("swapflow: note ASCII and secret-free",
+                asciiNotes && !r.note.contains(secretHex) && r.note.length() <= 60,
+                r.note);
     }
 
     private static void check(String name, boolean ok) {
