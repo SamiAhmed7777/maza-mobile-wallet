@@ -70,14 +70,17 @@ public final class SwapClaimCheck {
         require(sequence == TxBuilder.SEQUENCE_FINAL,
                 "claim input sequence must be final");
 
-        // Parse the scriptSig push-wise. Shape: OP_1 <sig> <secret> <redeemScript>.
+        // Parse the scriptSig push-wise. Shape: <sig> <secret> OP_1 <redeemScript>.
+        // The selector is immediately before the redeem push because P2SH pops
+        // the redeem script off the stack before OP_IF runs; putting OP_1 first
+        // makes OP_IF test the signature and the claim fails OP_EQUALVERIFY.
         java.util.List<byte[]> pushes = Htlc.parsePushes(scriptSig);
-        require(pushes.size() == 4, "claim scriptSig must be OP_1 <sig> <secret> <redeem>");
-        byte[] selector = pushes.get(0);
+        require(pushes.size() == 4, "claim scriptSig must be <sig> <secret> OP_1 <redeem>");
+        byte[] sigPush = pushes.get(0);
+        byte[] secretPush = pushes.get(1);
+        byte[] selector = pushes.get(2);
         require(selector.length == 1 && (selector[0] & 0xFF) == Htlc.OP_1,
-                "claim scriptSig selector is not OP_1");
-        byte[] sigPush = pushes.get(1);
-        byte[] secretPush = pushes.get(2);
+                "claim scriptSig selector is not OP_1 immediately before the redeem push");
         byte[] redeemPush = pushes.get(3);
         require(secretPush.length == 32 && eq(secretPush, secret),
                 "scriptSig secret does not match the swap's revealed preimage");

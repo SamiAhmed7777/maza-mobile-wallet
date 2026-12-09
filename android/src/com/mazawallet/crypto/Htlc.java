@@ -13,8 +13,14 @@ import java.util.List;
  * escrow and holds the swap record, this device holds the keys. Two spends
  * are possible and both are built and signed HERE, never on the server:
  *
- *   claim  -- OP_1 &lt;sig&gt; &lt;secret&gt; &lt;redeemScript&gt;   (we know the preimage)
- *   refund -- OP_0 &lt;sig&gt; &lt;redeemScript&gt;             (after the CLTV height)
+ *   claim  -- &lt;sig&gt; &lt;secret&gt; OP_1 &lt;redeemScript&gt;   (we know the preimage)
+ *   refund -- &lt;sig&gt; OP_0 &lt;redeemScript&gt;             (after the CLTV height)
+ *
+ * The branch selector is pushed LAST, immediately before the redeem script: a
+ * P2SH spend pops the redeem script first, so the opcode underneath it is what
+ * OP_IF tests. Pushing the selector first makes OP_IF test the signature,
+ * take the claim branch with the signature as preimage, and fail
+ * OP_EQUALVERIFY.
  *
  * Script shape (identical to mazapay/swapbase.py, which is the authority):
  *
@@ -129,11 +135,12 @@ public final class Htlc {
             return null;
         }
         if (pushes.size() != 4) return null;
-        byte[] selector = pushes.get(0);
-        byte[] secret = pushes.get(2);
+        byte[] sig = pushes.get(0);
+        byte[] secret = pushes.get(1);
+        byte[] selector = pushes.get(2);
         if (selector.length != 1 || selector[0] != (byte) OP_1) return null;
         if (secret.length != 32) return null;
-        if (pushes.get(1).length == 0) return null;
+        if (sig.length == 0) return null;
         byte[] got = sha256(secret);
         if (!MessageDigest.isEqual(got, secretHash)) return null;
         return secret;
@@ -224,9 +231,9 @@ public final class Htlc {
         byte[] sig = signSubscript(escrowTxid, escrowVout, redeemScript, outputs,
                 TxBuilder.SEQUENCE_FINAL, 0L, claimPriv);
         byte[] scriptSig = concat(
-                new byte[] {(byte) OP_1},
                 TxBuilder.pushData(sig),
                 TxBuilder.pushData(secret),
+                new byte[] {(byte) OP_1},
                 TxBuilder.pushData(redeemScript));
         return new Spend(serialize(escrowTxid, escrowVout, scriptSig,
                 TxBuilder.SEQUENCE_FINAL, outputs, 0L));
@@ -250,8 +257,8 @@ public final class Htlc {
         byte[] sig = signSubscript(escrowTxid, escrowVout, redeemScript, outputs,
                 SEQUENCE_CLTV, locktime, refundPriv);
         byte[] scriptSig = concat(
-                new byte[] {(byte) OP_0},
                 TxBuilder.pushData(sig),
+                new byte[] {(byte) OP_0},
                 TxBuilder.pushData(redeemScript));
         return new Spend(serialize(escrowTxid, escrowVout, scriptSig,
                 SEQUENCE_CLTV, outputs, locktime));

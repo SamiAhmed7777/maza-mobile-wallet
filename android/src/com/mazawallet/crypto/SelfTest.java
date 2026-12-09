@@ -2323,8 +2323,8 @@ public final class SelfTest {
         Htlc.Spend claim = Htlc.claim(escrowTxid, 0, 100000000L, redeem, secret,
                 priv, dest, 20000L);
         check("htlc: claim txid is deterministic",
-                claim.txidHex.equals("de7ee7a84b0266ce7eb256d41b33387df9732f1c533cbd9f"
-                        + "5efa34bddb73366e"), claim.txidHex);
+                claim.txidHex.equals("518b4701916b57ac487700bc2d77c6727be419586b192dc3"
+                        + "600d0a6ac3d715fc"), claim.txidHex);
 
         byte[] claimSig = scriptSigOf(claim.rawTx);
         byte[] got = Htlc.extractClaimSecret(claimSig, hash);
@@ -2332,8 +2332,11 @@ public final class SelfTest {
                 got != null && Hex.toHex(got).equals(Hex.toHex(secret)));
         check("htlc: claim scriptSig carries the redeem script",
                 Hex.toHex(claimSig).endsWith(Hex.toHex(redeem)));
-        check("htlc: claim branch selects OP_1",
-                claimSig[0] == (byte) Htlc.OP_1);
+        // The selector must sit immediately before the redeem push, not first:
+        // P2SH pops the redeem script off the stack before OP_IF runs.
+        int claimSelectorAt = claimSig.length - redeem.length - 2 - 1;
+        check("htlc: claim selector sits immediately before the redeem push",
+                claimSig[claimSelectorAt] == (byte) Htlc.OP_1);
         check("htlc: wrong hash yields no secret",
                 Htlc.extractClaimSecret(claimSig, Htlc.sha256("other".getBytes("UTF-8")))
                         == null);
@@ -2342,10 +2345,12 @@ public final class SelfTest {
         Htlc.Spend refund = Htlc.refund(escrowTxid, 0, 100000000L, redeem, locktime,
                 priv, dest, 20000L);
         check("htlc: refund txid is deterministic",
-                refund.txidHex.equals("c91bcbce077cae888fca49642fdc7fd70755df128f0fc437"
-                        + "da38341475d6bf07"), refund.txidHex);
+                refund.txidHex.equals("049b62e67a0121c31fc41c8a8d3988ed1391e864548d5299"
+                        + "f01f7378eb7b1fce"), refund.txidHex);
         byte[] refundSig = scriptSigOf(refund.rawTx);
-        check("htlc: refund branch selects OP_0", refundSig[0] == (byte) Htlc.OP_0);
+        int refundSelectorAt = refundSig.length - redeem.length - 2 - 1;
+        check("htlc: refund selector sits immediately before the redeem push",
+                refundSig[refundSelectorAt] == (byte) Htlc.OP_0);
         check("htlc: refund scriptSig yields NO secret",
                 Htlc.extractClaimSecret(refundSig, hash) == null);
         check("htlc: refund nLockTime equals the script locktime",
