@@ -89,6 +89,10 @@ public final class SwapContractCheck {
 
         // Destination: a mainnet MAZA P2PKH address, resolved through the
         // wallet's own decoder so the check exercises the same path the app does.
+        // The 20-byte payload is a fixed 0x33 filler, so this address is
+        // syntactically valid but spends to a key nobody holds. That is correct
+        // for a contract check and would be catastrophic on chain: the signed
+        // claim this harness writes must NEVER be relayed on mainnet.
         byte[] destPayload = new byte[21];
         destPayload[0] = (byte) params.pubkeyVersion;
         System.arraycopy(Hex.fromHex("33".repeat(20)), 0, destPayload, 1, 20);
@@ -111,8 +115,13 @@ public final class SwapContractCheck {
         try {
             SwapClaimCheck.verifySignedClaim(spend.rawTx, swap, destAddress, feeSat, params);
             check(true, "wallet pre-relay verifier accepts the claim");
-        } catch (IllegalArgumentException e) {
-            check(false, "wallet pre-relay verifier accepts the claim - " + e.getMessage());
+        } catch (Exception e) {
+            // Any failure from the verifier is a contract failure, not a crash:
+            // a thrown RuntimeException deeper in the verifier must still produce
+            // the uniform "CONTRACT FAILED" exit rather than a stack trace and a
+            // build-tool error that reads like an infrastructure problem.
+            check(false, "wallet pre-relay verifier accepts the claim - "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         Files.write(Paths.get(args[4]), Hex.toHex(spend.rawTx).getBytes(StandardCharsets.UTF_8));
