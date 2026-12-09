@@ -41,7 +41,15 @@ public final class SwapContractCheck {
 
         String json = new String(Files.readAllBytes(Paths.get(args[1])), StandardCharsets.UTF_8);
         BigInteger claimPriv = priv(args[2]);
-        long feeSat = Long.parseLong(args[3]);
+        long feeSat;
+        try {
+            feeSat = Long.parseLong(args[3]);
+        } catch (NumberFormatException e) {
+            System.err.println("usage: SwapContractCheck claim <swap.json> <privHex> <feeSat> <outTxHex>"
+                    + " - <feeSat> must be an integer, got: " + args[3]);
+            System.exit(2);
+            return;
+        }
         NetworkParams params = NetworkParams.MAINNET;
 
         // The parser the Activity's swap flow depends on.
@@ -115,22 +123,33 @@ public final class SwapContractCheck {
         try {
             SwapClaimCheck.verifySignedClaim(spend.rawTx, swap, destAddress, feeSat, params);
             check(true, "wallet pre-relay verifier accepts the claim");
-        } catch (Exception e) {
+        } catch (Throwable e) {
             // Any failure from the verifier is a contract failure, not a crash:
-            // a thrown RuntimeException deeper in the verifier must still produce
-            // the uniform "CONTRACT FAILED" exit rather than a stack trace and a
-            // build-tool error that reads like an infrastructure problem.
+            // an exception OR an Error thrown deeper in the verifier must still
+            // produce the uniform "CONTRACT FAILED" exit rather than a stack
+            // trace and a build-tool error that reads like an infrastructure
+            // problem. Throwable, not Exception, so the guarantee is airtight.
             check(false, "wallet pre-relay verifier accepts the claim - "
                     + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
-        Files.write(Paths.get(args[4]), Hex.toHex(spend.rawTx).getBytes(StandardCharsets.UTF_8));
-        System.out.println("txid=" + spend.txidHex);
-
         if (failures > 0) {
+            // Do not leave the signed claim on disk from a run that failed: a
+            // stale file from a failing run could be picked up by whatever
+            // consumes it and read as a pass. Delete it if an earlier run
+            // wrote one, then fail.
+            try {
+                Files.deleteIfExists(Paths.get(args[4]));
+            } catch (java.io.IOException ignored) {
+                // Nothing to clean up, or not ours to clean up; the failure
+                // below is what matters.
+            }
             System.err.println("CONTRACT FAILED: " + failures + " check(s)");
             System.exit(1);
         }
+
+        Files.write(Paths.get(args[4]), Hex.toHex(spend.rawTx).getBytes(StandardCharsets.UTF_8));
+        System.out.println("txid=" + spend.txidHex);
         System.out.println("CONTRACT OK: wallet parsed the engine's swap and signed a valid claim");
     }
 
