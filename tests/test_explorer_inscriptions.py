@@ -303,7 +303,7 @@ class Docs(unittest.TestCase):
 
     def test_user_guide_names_the_badge(self):
         guide = read(USER_GUIDE)
-        self.assertIn("**INSC**", guide)
+        self.assertIn("**MAZAView**", guide)
 
 
 class LiveShapePin(unittest.TestCase):

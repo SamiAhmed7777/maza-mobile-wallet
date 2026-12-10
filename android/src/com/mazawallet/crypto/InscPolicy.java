@@ -77,12 +77,13 @@ public final class InscPolicy {
         return out;
     }
 
-    /** Chip label: null when there is nothing to show, "INSC" for one
-     *  inscription, "INSC xN" for several on the same transaction. */
+    /** Chip label: null when there is nothing to show, "MAZAView" for one
+     *  inscription, "MAZAView xN" for several on the same transaction.
+     *  (Sami named the inscription viewer MAZAView, 2026-12-10.) */
     public static String chipLabel(int count) {
         if (count <= 0) return null;
-        if (count == 1) return "INSC";
-        return "INSC x" + count;
+        if (count == 1) return "MAZAView";
+        return "MAZAView x" + count;
     }
 
     /** One display line for a tx-view inscription row: id, clipped

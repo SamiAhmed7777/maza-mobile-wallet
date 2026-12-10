@@ -1752,8 +1752,8 @@ public final class SelfTest {
                         && InscPolicy.forTxid(rows, null).isEmpty());
         check("insc: chip label null / one / many",
                 InscPolicy.chipLabel(0) == null && InscPolicy.chipLabel(-1) == null
-                        && "INSC".equals(InscPolicy.chipLabel(1))
-                        && "INSC x3".equals(InscPolicy.chipLabel(3)));
+                        && "MAZAView".equals(InscPolicy.chipLabel(1))
+                        && "MAZAView x3".equals(InscPolicy.chipLabel(3)));
         String line = InscPolicy.displayLine(rows.get(0));
         check("insc: display line carries id, type, size, height",
                 line.contains("#7") && line.contains("application/octet-stream")
