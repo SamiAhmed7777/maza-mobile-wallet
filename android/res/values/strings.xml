@@ -57,7 +57,7 @@
     <string name="swaps_endpoint_saved">Endpoint saved.</string>
     <string name="swaps_endpoint_cleared">Endpoint cleared.</string>
     <string name="swaps_endpoint_bad">Enter a valid http(s) URL.</string>
-    <string name="swaps_endpoint_empty">No MazaPay swaps endpoint configured. Enter the operator\'s swaps URL above.</string>
+    <string name="swaps_endpoint_empty">Endpoint not saved yet. Tap Save to keep the pre-filled MazaPay URL, or type your operator\'s swaps URL.</string>
     <string name="swaps_id_hint">Swap ID</string>
     <string name="swaps_load">Load swap</string>
     <string name="swaps_loading">Loading swap...</string>

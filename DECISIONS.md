@@ -1215,6 +1215,24 @@ user can always confirm and send anyway:
   the operator per deployment and validated on save (http(s) + host, the
   SAME contract as the indexer override - one shared validator). No URL is
   baked into the APK; the screen's empty state says so in plain language.
+- **SUPERSEDED 2026-12-11 (Sami-directed, adopted by the backlog loop):**
+  the swaps endpoint field now PRE-FILLS `https://mazapay.samitest.space`
+  when no URL is saved (Sami, 2026-12-11 ~15:4x PST, in the maza-dev lane:
+  "There is I believe it's on Sammy host serving the mobile wallet" /
+  "It should already have a name under Sammy test dot space"). What the
+  supersede changes and what it does NOT: (1) the PREF itself stays
+  unsaved - the field pre-fills a suggestion, and every action (load /
+  create / fund) still gates on `savedBase()`, so the first Save tap
+  persists it exactly as before; (2) the empty-default CONTRACT trail
+  above is superseded for the FIELD only, not for the endpoint gate -
+  exposing a public /swaps route on that host remains a Payu decision;
+  (3) measured 2026-12-11 19:2x PST: mazapay.samitest.space answers root
+  200 but /swaps answers 404 (`no route GET /swaps`) - a fresh install
+  pre-fills an endpoint whose swaps route does not exist yet; the wallet
+  is ready the moment MazaPay serves /swaps, and no wallet change is
+  needed then; (4) the battery's endpoint inventory now allowlists
+  mazapay.samitest.space (Sami-directed, dated) - it is the only second
+  baked host, pinned by test_swap_activity_wiring (exactly-one-URL).
 - **Route registration is the conservative shape.** Net's retry table keys
   on route identity (SwapClient.routeKey maps /swaps/<id>/fund ->
   "/swaps/fund"; unknown shapes fall back to the registered "/swaps" row,

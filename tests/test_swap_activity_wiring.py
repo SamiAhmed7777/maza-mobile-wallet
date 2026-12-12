@@ -58,12 +58,24 @@ class SwapActivityPins(unittest.TestCase):
         self.assertLess(apply_at, content_at,
                         "S-3 contract: applyTheme BEFORE any view")
 
-    def test_endpoint_pref_empty_default(self):
+    def test_endpoint_default_is_the_mazapay_front_door(self):
+        # SUPERSEDED 2026-12-11 (Sami-directed in the maza-dev lane): the
+        # swaps endpoint field now PRE-FILLS the MazaPay front door when no
+        # URL is saved. The pref itself stays unsaved until the operator
+        # taps Save (savedBase() still gates every action), and the baked
+        # host is the only https literal in the activity - pinned here so
+        # it cannot drift silently. D27 records the supersede.
         src = _text(ACTIVITY)
         self.assertIn('KEY_SWAPS_URL = "swaps_url"', src)
-        # EMPTY default literal - the S-6-ii no-public-endpoint precedent.
         self.assertIn('prefs.getString(KEY_SWAPS_URL, "")', src)
         self.assertIn("swaps_endpoint_empty", src)
+        urls = re.findall(r'https?://[A-Za-z0-9.-]+', src)
+        self.assertEqual(urls, ["https://mazapay.samitest.space"],
+                         "exactly one baked endpoint: the MazaPay front door")
+        self.assertIn('saved == null ? "https://mazapay.samitest.space" : saved', src)
+        # The inline ternary form is intentional: this pin matches the exact
+        # literal, so a future "cleanup" that extracts it to a constant is
+        # expected to update this pin in the same change, not fight it.
 
     def test_endpoint_validation_shared_with_indexer(self):
         src = _text(ACTIVITY)
@@ -72,14 +84,12 @@ class SwapActivityPins(unittest.TestCase):
         self.assertIn("static String validHttpBase(String value)", indexer)
         self.assertIn("SWAP-3-b", indexer)
 
-    def test_no_endpoint_literal_baked(self):
-        # The swaps endpoint is operator-supplied; no URL shape may be
-        # baked into the activity (the endpoint inventory check must find
-        # nothing new in the APK).
+    def test_no_second_endpoint_literal_baked(self):
+        # The MazaPay front-door default is the ONE directed baked host
+        # (pinned above); no other URL shape may appear in the activity.
         src = _text(ACTIVITY)
         self.assertNotIn("http://", src)
-        self.assertNotIn("https://", src)
-        self.assertNotIn("DEFAULT_", src, "no baked swaps default exists")
+        self.assertNotIn("DEFAULT_", src, "no second baked swaps default exists")
 
     def test_fund_and_load_go_through_net_with_retry(self):
         transport = _text(TRANSPORT)

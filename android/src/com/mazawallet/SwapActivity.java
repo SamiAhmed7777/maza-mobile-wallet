@@ -132,7 +132,7 @@ public final class SwapActivity extends Activity {
         pal = UiTheme.palette(this);
         buildScreen();
         String saved = savedBase();
-        endpointField.setText(saved == null ? "" : saved);
+        endpointField.setText(saved == null ? "https://mazapay.samitest.space" : saved);
         endpointNote.setVisibility(saved == null ? View.VISIBLE : View.GONE);
     }
 
